@@ -4,14 +4,10 @@ declare(strict_types = 1);
 
 use Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPublicMethodParameterRector;
-use Rector\Naming\Rector\Assign\RenameVariableToMatchMethodCallReturnTypeRector;
-use Rector\Naming\Rector\Class_\RenamePropertyToMatchTypeRector;
-use Rector\Naming\Rector\ClassMethod\RenameParamToMatchTypeRector;
-use Rector\Naming\Rector\ClassMethod\RenameVariableToMatchNewTypeRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
-use Rector\Php83\Rector\ClassMethod\AddOverrideAttributeToOverriddenMethodsRector;
 use RectorLaravel\Rector\FuncCall\AppToResolveRector;
 use RectorLaravel\Rector\FuncCall\RemoveDumpDataDeadCodeRector;
 use RectorLaravel\Rector\FuncCall\UnlinkFuncCallToFileFacadeDeleteRector;
@@ -42,17 +38,8 @@ return RectorConfig::configure()
         // to undefined symbols at boot and crash the FrankenPHP worker.
         __DIR__ . '/public/frankenphp-worker.php',
         CarbonToDateFacadeRector::class,
-        AddOverrideAttributeToOverriddenMethodsRector::class,
         ExplicitNullableObjectInstanceRector::class,
         UnlinkFuncCallToFileFacadeDeleteRector::class,
-        RenameParamToMatchTypeRector::class,
-        RenamePropertyToMatchTypeRector::class,
-        RenameVariableToMatchMethodCallReturnTypeRector::class => [
-            __DIR__ . '/tests',
-        ],
-        RenameVariableToMatchNewTypeRector::class => [
-            __DIR__ . '/tests',
-        ],
         // Transaction closures in Actions must use full closures (arch test enforced)
         ClosureToArrowFunctionRector::class => [
             __DIR__ . '/app/Actions',
@@ -69,6 +56,9 @@ return RectorConfig::configure()
         StringClassNameToClassConstantRector::class => [
             __DIR__ . '/tests/Feature/Auth/AccountProvisioningPermitTest.php',
         ],
+        RemoveEmptyClassMethodRector::class => [
+            __DIR__ . '/tests/Fixtures/migrations',
+        ],
         // Laravel requires (User $user, Model $model) signature in Policies
         RemoveUnusedPublicMethodParameterRector::class => [
             __DIR__ . '/app/Policies',
@@ -83,7 +73,6 @@ return RectorConfig::configure()
         typeDeclarations: true,
         privatization: true,
         instanceOf: true,
-        naming: true,
     )
     ->withSets([
         LaravelLevelSetList::UP_TO_LARAVEL_130,
