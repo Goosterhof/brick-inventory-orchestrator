@@ -111,7 +111,9 @@ describe('DialogServiceDemo', () => {
 
     it('should stack a second dialog when clicking Open Stacked inside a dialog', async () => {
         // Arrange
-        HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+        HTMLDialogElement.prototype.showModal = vi.fn<() => void>(function (this: HTMLDialogElement) {
+            this.setAttribute('open', '');
+        });
         const wrapper = shallowMount(DialogServiceDemo, {global: {stubs}, attachTo: document.body});
 
         const stackButton = wrapper.findAll('button').find((b) => b.text().includes('Open Stackable'));
@@ -154,7 +156,9 @@ describe('DialogServiceDemo', () => {
 
     it('should close all dialogs when clicking Close All', async () => {
         // Arrange
-        HTMLDialogElement.prototype.showModal = vi.fn<() => void>();
+        HTMLDialogElement.prototype.showModal = vi.fn<() => void>(function (this: HTMLDialogElement) {
+            this.setAttribute('open', '');
+        });
         const wrapper = shallowMount(DialogServiceDemo, {global: {stubs}, attachTo: document.body});
 
         // Open stackable + stacked
