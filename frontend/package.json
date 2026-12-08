@@ -105,7 +105,7 @@
         "vite-plugin-oxlint": "^2.2.1",
         "vite-plugin-vue-devtools": "^8.2.1",
         "vitest": "^4.1.11",
-        "vue-tsc": "^3.3.14"
+        "vue-tsc": "^3.4.0"
     },
     "overrides": {
         "@stryker-mutator/core": {
