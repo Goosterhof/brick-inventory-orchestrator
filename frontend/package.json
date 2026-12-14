@@ -76,7 +76,7 @@
         "@size-limit/file": "^14.2.0",
         "@stryker-mutator/core": "^10",
         "@stryker-mutator/vitest-runner": "^10",
-        "@tsconfig/node24": "^24.0.5",
+        "@tsconfig/node24": "^24.0.6",
         "@types/node": "^24.19.4",
         "@types/three": "^0.187.0",
         "@typescript/native-preview": "^7.0.0-dev.20260707.2",
