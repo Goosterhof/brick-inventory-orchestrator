@@ -9,7 +9,7 @@
     "forceConsistentCasingInFileNames": true,
     "outDir": "./dist",
     "rootDir": ".",
-    "baseUrl": ".",
+    "types": ["node"],
     "paths": {
       "@lib/*": ["./lib/*"]
     }
