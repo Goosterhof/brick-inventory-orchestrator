@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 use App\Actions\StorageOption\UpdateStorageOptionAction;
 use App\DataTransferObjects\Input\StorageOption\StorageOptionData;
+use App\Exceptions\InvalidStorageParentException;
 use App\Models\StorageOption;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
-use Illuminate\Validation\ValidationException;
 
 covers(UpdateStorageOptionAction::class);
 
@@ -74,12 +74,12 @@ describe('UpdateStorageOptionAction', function(): void {
     it('checks the locked family hierarchy before saving a parent', function(int $parentId, array $parents, bool $reject): void {
         $familyQuery = \Mockery::mock(Builder::class);
         $familyQuery->shouldReceive('where')->once()->with('id', 7)->andReturnSelf();
-        $familyQuery->shouldReceive('lockForUpdate')->once()->andReturnSelf();
+        $familyQuery->shouldReceive('lockForUpdate')->once()->globally()->ordered()->andReturnSelf();
         $familyQuery->shouldReceive('firstOrFail')->once()->andReturn((object) ['id' => 7]);
 
         $storageQuery = \Mockery::mock(Builder::class);
         $storageQuery->shouldReceive('where')->once()->with('family_id', 7)->andReturnSelf();
-        $storageQuery->shouldReceive('pluck')->once()->with('parent_id', 'id')->andReturn(collect($parents));
+        $storageQuery->shouldReceive('pluck')->once()->globally()->ordered()->with('parent_id', 'id')->andReturn(collect($parents));
 
         $this->db->shouldReceive('table')->once()->with('families')->andReturn($familyQuery);
         $this->db->shouldReceive('table')->once()->with('storage_options')->andReturn($storageQuery);
@@ -95,7 +95,7 @@ describe('UpdateStorageOptionAction', function(): void {
         $storageOption->shouldReceive('save')->times($reject ? 0 : 1);
 
         if ($reject) {
-            $this->expectException(ValidationException::class);
+            $this->expectException(InvalidStorageParentException::class);
         }
 
         new UpdateStorageOptionAction($this->db)->execute($storageOption, new StorageOptionData(

@@ -5,9 +5,9 @@ declare(strict_types = 1);
 namespace App\Actions\StorageOption;
 
 use App\DataTransferObjects\Input\StorageOption\StorageOptionData;
+use App\Exceptions\InvalidStorageParentException;
 use App\Models\StorageOption;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Validation\ValidationException;
 
 use function array_key_exists;
 
@@ -26,6 +26,9 @@ final readonly class UpdateStorageOptionAction
         private ConnectionInterface $connection,
     ) {}
 
+    /**
+     * @throws InvalidStorageParentException
+     */
     public function execute(StorageOption $storageOption, StorageOptionData $storageOptionData): StorageOption
     {
         return $this->connection->transaction(function() use ($storageOption, $storageOptionData): StorageOption {
@@ -45,11 +48,11 @@ final readonly class UpdateStorageOptionAction
                 $visited = [];
                 while ($ancestorId !== null) {
                     if ($ancestorId === $storageOption->id || isset($visited[$ancestorId])) {
-                        throw ValidationException::withMessages(['parent_id' => 'The selected parent would create a cycle.']);
+                        throw InvalidStorageParentException::createsCycle();
                     }
 
                     if (!array_key_exists($ancestorId, $parents)) {
-                        throw ValidationException::withMessages(['parent_id' => 'The selected parent does not belong to your family.']);
+                        throw InvalidStorageParentException::outsideFamily();
                     }
 
                     $visited[$ancestorId] = true;

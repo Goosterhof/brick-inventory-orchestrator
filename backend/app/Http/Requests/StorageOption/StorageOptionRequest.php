@@ -46,8 +46,6 @@ final class StorageOptionRequest extends FormRequest
 
                 if ($parentOption !== null && $parentOption->family_id !== $user->family_id) {
                     $fail('The selected parent does not belong to your family.');
-
-                    return;
                 }
             }],
             self::ROW => ['nullable', 'integer', 'min:0', function(string $attribute, mixed $value, Closure $fail): void {

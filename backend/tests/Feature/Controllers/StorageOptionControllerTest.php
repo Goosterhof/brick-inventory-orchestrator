@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 use App\Actions\StorageOption\UpdateStorageOptionAction;
 use App\DataTransferObjects\Input\StorageOption\StorageOptionData;
+use App\Exceptions\InvalidStorageParentException;
 use App\Http\Controllers\StorageOptionController;
 use App\Models\Part;
 use App\Models\StorageOption;
@@ -11,7 +12,6 @@ use App\Models\StorageOptionPart;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 covers(StorageOptionController::class);
 
@@ -388,8 +388,8 @@ describe('StorageOptionController', function(): void {
                     parentId: $second->id,
                 ));
                 $this->fail('The stale reparent should have been rejected.');
-            } catch (ValidationException $validationException) {
-                expect($validationException->errors())->toHaveKey('parent_id');
+            } catch (InvalidStorageParentException $invalidStorageParentException) {
+                expect($invalidStorageParentException->getMessage())->toBe('The selected parent would create a cycle.');
             }
 
             $this->assertDatabaseHas('storage_options', ['id' => $first->id, 'parent_id' => null]);
@@ -406,8 +406,8 @@ describe('StorageOptionController', function(): void {
                     parentId: $otherFamilyParent->id,
                 ));
                 $this->fail('The parent outside the family should have been rejected.');
-            } catch (ValidationException $validationException) {
-                expect($validationException->errors())->toHaveKey('parent_id');
+            } catch (InvalidStorageParentException $invalidStorageParentException) {
+                expect($invalidStorageParentException->getMessage())->toBe('The selected parent does not belong to your family.');
             }
 
             $this->assertDatabaseHas('storage_options', ['id' => $location->id, 'parent_id' => null]);
@@ -427,8 +427,8 @@ describe('StorageOptionController', function(): void {
                     parentId: $first->id,
                 ));
                 $this->fail('The cyclic parent chain should have been rejected.');
-            } catch (ValidationException $validationException) {
-                expect($validationException->errors())->toHaveKey('parent_id');
+            } catch (InvalidStorageParentException $invalidStorageParentException) {
+                expect($invalidStorageParentException->getMessage())->toBe('The selected parent would create a cycle.');
             }
 
             $this->assertDatabaseHas('storage_options', ['id' => $location->id, 'parent_id' => null]);
@@ -470,7 +470,7 @@ describe('StorageOptionController', function(): void {
                 'parent_id' => $storageOption->id,
             ]);
 
-            $response->assertStatus(422)->assertJsonValidationErrors(['parent_id']);
+            $response->assertStatus(422)->assertJsonValidationErrors(['parent_id' => 'The selected parent would create a cycle.']);
             $this->assertDatabaseHas('storage_options', ['id' => $storageOption->id, 'parent_id' => null]);
         });
 
@@ -485,7 +485,7 @@ describe('StorageOptionController', function(): void {
                 'parent_id' => $grandchild->id,
             ]);
 
-            $response->assertStatus(422)->assertJsonValidationErrors(['parent_id']);
+            $response->assertStatus(422)->assertJsonValidationErrors(['parent_id' => 'The selected parent would create a cycle.']);
             $this->assertDatabaseHas('storage_options', ['id' => $root->id, 'parent_id' => null]);
         });
 
