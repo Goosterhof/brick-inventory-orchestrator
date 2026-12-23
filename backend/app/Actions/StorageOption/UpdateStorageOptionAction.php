@@ -5,8 +5,11 @@ declare(strict_types = 1);
 namespace App\Actions\StorageOption;
 
 use App\DataTransferObjects\Input\StorageOption\StorageOptionData;
+use App\Exceptions\InvalidStorageParentException;
 use App\Models\StorageOption;
 use Illuminate\Database\ConnectionInterface;
+
+use function array_key_exists;
 
 /**
  * Updates an existing StorageOption.
@@ -23,9 +26,40 @@ final readonly class UpdateStorageOptionAction
         private ConnectionInterface $connection,
     ) {}
 
+    /**
+     * @throws InvalidStorageParentException
+     */
     public function execute(StorageOption $storageOption, StorageOptionData $storageOptionData): StorageOption
     {
         return $this->connection->transaction(function() use ($storageOption, $storageOptionData): StorageOption {
+            if ($storageOptionData->parentId !== null) {
+                // All reparent operations for a family take this lock before reading the
+                // hierarchy, so two requests cannot validate opposite links at once.
+                $this->connection->table('families')
+                    ->where('id', $storageOption->family_id)
+                    ->lockForUpdate()->firstOrFail();
+
+                /** @var array<int, int|null> $parents */
+                $parents = $this->connection->table('storage_options')
+                    ->where('family_id', $storageOption->family_id)
+                    ->pluck('parent_id', 'id')->all();
+
+                $ancestorId = $storageOptionData->parentId;
+                $visited = [];
+                while ($ancestorId !== null) {
+                    if ($ancestorId === $storageOption->id || isset($visited[$ancestorId])) {
+                        throw InvalidStorageParentException::createsCycle();
+                    }
+
+                    if (!array_key_exists($ancestorId, $parents)) {
+                        throw InvalidStorageParentException::outsideFamily();
+                    }
+
+                    $visited[$ancestorId] = true;
+                    $ancestorId = $parents[$ancestorId];
+                }
+            }
+
             $storageOption->name = $storageOptionData->name;
             $storageOption->description = $storageOptionData->description;
             $storageOption->parent_id = $storageOptionData->parentId;
