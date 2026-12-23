@@ -12,7 +12,8 @@
         "laravel/octane": "^2.13",
         "laravel/sanctum": "^4.2",
         "laravel/tinker": "^3.0.0",
-        "script-development/kendo-error-tracker": "^0.1.0",
+        "resend/resend-php": "^1.0",
+        "script-development/kendo-error-tracker": "^0.2.2",
         "script-development/kendo-report-tool": "^0.1.0"
     },
     "require-dev": {
@@ -32,7 +33,7 @@
         "phpstan/phpstan-deprecation-rules": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0",
         "rector/rector": "^2.3",
-        "script-development/phpstan-warroom-rules": "^0.11",
+        "script-development/phpstan-warroom-rules": "^0.13",
         "tomasvotruba/type-coverage": "^2.1"
     },
     "autoload": {

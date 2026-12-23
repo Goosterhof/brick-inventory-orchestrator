@@ -26,7 +26,7 @@ This repository is the **frontend SPA** ("the Plate") — one of three repositor
 
 ## Prerequisites
 
-- Node.js 24 or higher
+- Node.js 24.15 or higher on the 24 line, or 26 or higher
 - npm
 
 ## Getting Started
@@ -107,8 +107,8 @@ The project uses path aliases for clean imports:
 - `@app/*` → `./src/apps/{currentApp}/*` (resolved at build time)
 
 ```ts
-import NavLink from '@shared/components/NavLink.vue';
 import {familyAuthService} from '@app/services';
+import NavLink from '@shared/components/NavLink.vue';
 ```
 
 ## Contributing

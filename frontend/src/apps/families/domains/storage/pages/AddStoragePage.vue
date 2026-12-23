@@ -39,8 +39,6 @@ const gridColumnsId = useId();
 
 const onSubmit = () =>
     handleSubmit(async () => {
-        const {gridRows, gridColumns} = adapted.mutable.value;
-        if ((gridRows === null) !== (gridColumns === null)) return;
         const created = await adapted.create();
         await retrieveAll();
         await familyRouterService.goToRoute('storage-detail', created.id);
@@ -116,6 +114,7 @@ onMounted(() => retrieveAll());
                         v-model="adapted.mutable.value.parentId"
                         :options="parentOptions"
                         label="label"
+                        alphabetical-sort
                         :clear-label="t('storage.noParent').value"
                         :options-label="t('storage.parentLocation').value"
                         :required="required"
