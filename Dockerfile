@@ -99,8 +99,9 @@ RUN curl -fsSL "https://github.com/script-development/town-crier-artifacts/relea
 # One ini for two runtimes: the web service's embedded PHP scans only its
 # compiled /etc/frankenphp/php.d, the queue worker's system PHP only conf.d.
 # post_max_size holds 5 screenshots of 3 MB plus the form; upload_max_filesize
-# holds the 10 MB brick photo. The build fails if either runtime misses a value
-# (WR-2851).
+# holds the 10 MB brick photo. zend.exception_ignore_args and
+# fatal_error_backtraces keep call arguments and traces out of PHP's errors.
+# The build fails if either runtime misses a value (WR-2851).
 RUN printf '%s\n' \
         'memory_limit = 512M' \
         'display_errors = Off' \
@@ -109,10 +110,12 @@ RUN printf '%s\n' \
         'expose_php = Off' \
         'upload_max_filesize = 10M' \
         'post_max_size = 20M' \
+        'zend.exception_ignore_args = 1' \
+        'fatal_error_backtraces = 0' \
         > /usr/local/etc/php/conf.d/zz-bio.ini \
     && mkdir -p /etc/frankenphp/php.d \
     && ln -s /usr/local/etc/php/conf.d/zz-bio.ini /etc/frankenphp/php.d/zz-bio.ini \
-    && ASSERT='foreach (["memory_limit" => "512M", "display_errors" => "", "display_startup_errors" => "", "log_errors" => "1", "expose_php" => "", "upload_max_filesize" => "10M", "post_max_size" => "20M"] as $k => $v) { if (ini_get($k) !== $v) { fwrite(STDERR, PHP_BINARY." $k=".var_export(ini_get($k), true)."\n"); exit(1); } }' \
+    && ASSERT='foreach (["memory_limit" => "512M", "display_errors" => "", "display_startup_errors" => "", "log_errors" => "1", "expose_php" => "", "upload_max_filesize" => "10M", "post_max_size" => "20M", "zend.exception_ignore_args" => "1", "fatal_error_backtraces" => "0"] as $k => $v) { if (ini_get($k) !== $v) { fwrite(STDERR, PHP_BINARY." $k=".var_export(ini_get($k), true)."\n"); exit(1); } }' \
     && /usr/local/bin/frankenphp php-cli -r "$ASSERT" \
     && php -r "$ASSERT"
 
