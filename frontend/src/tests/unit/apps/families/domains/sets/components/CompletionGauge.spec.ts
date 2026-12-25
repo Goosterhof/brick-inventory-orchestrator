@@ -124,4 +124,17 @@ describe('CompletionGauge', () => {
         const bar = wrapper.findAll('div').find((div) => div.attributes('bg') === 'brick-yellow');
         expect(bar).toBeDefined();
     });
+
+    it.each([
+        {state: 'unknown', percentage: null, colorClass: 'text-[var(--brick-page-text)]'},
+        {state: 'empty', percentage: 0, colorClass: 'text-[var(--brick-danger-text)]'},
+        {state: 'partial', percentage: 50, colorClass: 'text-[var(--brick-page-text)]'},
+        {state: 'complete', percentage: 100, colorClass: 'text-baseplate-green'},
+    ])('should color the label by its state when $state', ({percentage, colorClass}) => {
+        // Arrange & Act
+        const wrapper = shallowMount(CompletionGauge, {props: {percentage, unknownLabel: '?'}});
+
+        // Assert
+        expect(wrapper.get('span').classes()).toStrictEqual([colorClass]);
+    });
 });

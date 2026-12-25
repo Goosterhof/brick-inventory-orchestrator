@@ -1,5 +1,6 @@
 import ScanSetPage from '@app/domains/sets/pages/ScanSetPage.vue';
-import {familyRouterService} from '@app/services';
+import {familyRouterService, familyToastService} from '@app/services';
+import {familySetStoreModule} from '@app/stores';
 import {mockServer} from '@integration/helpers/mock-server';
 import BackButton from '@shared/components/BackButton.vue';
 import PageHeader from '@shared/components/PageHeader.vue';
@@ -74,6 +75,7 @@ describe('ScanSetPage — integration', () => {
 
     it('resets scanner after adding a set (conveyor flow)', async () => {
         const wrapper = await mountPage();
+        const showToast = vi.spyOn(familyToastService, 'show');
 
         mockServer.onGet('/sets/ean/5702017153636', {
             name: 'City Police',
@@ -94,6 +96,36 @@ describe('ScanSetPage — integration', () => {
 
         // Conveyor: does NOT navigate away, scanner resets
         expect(wrapper.findComponent(BarcodeScanner).props('resetKey')).toBe(1);
+        expect(showToast).toHaveBeenCalledExactlyOnceWith({
+            message: 'Added City Police (60316-1) to your collection!',
+            variant: 'success',
+        });
+        expect(wrapper.text()).toContain('1 sets added this session');
+    });
+
+    it('warns about a scanned set that the fetched collection already holds', async () => {
+        // The GET /family-sets wire shape: no top-level set_num, it lives nested at set.set_num (BIO-0016).
+        const summary = {name: 'City Police', set_num: '60316-1', year: 2022, num_parts: 300, image_url: null};
+        mockServer.onGet('family-sets', [
+            {
+                id: 1,
+                set_id: 10,
+                quantity: 2,
+                status: 'built',
+                purchase_date: null,
+                notes: null,
+                set: {id: 10, theme: null, ...summary},
+            },
+        ]);
+        await familySetStoreModule.retrieveAll();
+        mockServer.onGet('/sets/ean/5702017153636', summary);
+        const wrapper = mount(ScanSetPage);
+
+        wrapper.findComponent(BarcodeScanner).vm.$emit('detect', '5702017153636');
+        await flushPromises();
+
+        const warning = wrapper.get("[data-testid='duplicate-warning']");
+        expect(warning.text()).toContain('quantity: 2, status: built');
     });
 
     it('shows no result message when barcode lookup fails', async () => {

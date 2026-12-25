@@ -1,6 +1,7 @@
 import type {ComponentPublicInstance} from 'vue';
 
 import SetsOverviewPage from '@app/domains/sets/pages/SetsOverviewPage.vue';
+import {exportCsv} from '@shared/helpers/csv';
 import {flushPromises, shallowMount} from '@vue/test-utils';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -253,6 +254,46 @@ describe('SetsOverviewPage', () => {
             .findAllComponents({name: 'PrimaryButton'})
             .find((btn) => btn.text() === 'common.export');
         expect(exportButton?.exists()).toBe(true);
+    });
+
+    it('should export the filtered sets, one row per set with every column filled in its place', async () => {
+        // Arrange — the wire shape has no top-level setNum; the bare entry has no nested set
+        const fetchedSet = {...mockAdaptedSet, setNum: undefined};
+        const bareSet = {
+            id: 2,
+            setId: 20,
+            setNum: '99999-1',
+            quantity: 1,
+            status: 'built' as const,
+            purchaseDate: null,
+            notes: null,
+        };
+        const sealedSet = {...mockAdaptedSet, id: 3, status: 'sealed' as const};
+        const themelessSet = {...fetchedSet, id: 4, set: {...mockAdaptedSet.set, theme: null}, notes: null};
+        mockAllItems.value = [fetchedSet, bareSet, sealedSet, themelessSet];
+        const wrapper = shallowMount(SetsOverviewPage, {global: {stubs: {FormField: false, TextInput: false}}});
+        await flushPromises();
+        const builtChip = wrapper
+            .findAllComponents({name: 'FilterChip'})
+            .find((candidate) => candidate.text() === 'sets.built');
+        await builtChip?.trigger('click');
+
+        // Act
+        const exportButton = wrapper
+            .findAllComponents({name: 'PrimaryButton'})
+            .find((btn) => btn.text() === 'common.export');
+        await exportButton?.trigger('click');
+
+        // Assert
+        expect(exportCsv).toHaveBeenCalledExactlyOnceWith(
+            ['Set Number', 'Name', 'Year', 'Theme', 'Parts', 'Quantity', 'Status', 'Purchase Date', 'Notes'],
+            [
+                ['75192-1', 'Millennium Falcon', '2017', 'Star Wars', '7541', '2', 'built', '2024-01-15', 'Test notes'],
+                ['99999-1', '', '', '', '', '1', 'built', '', ''],
+                ['75192-1', 'Millennium Falcon', '2017', '', '7541', '2', 'built', '2024-01-15', ''],
+            ],
+            'lego-sets.csv',
+        );
     });
 
     it('should not show export button when no sets exist', async () => {
