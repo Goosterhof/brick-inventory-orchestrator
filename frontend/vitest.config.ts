@@ -55,13 +55,16 @@ export default mergeConfig(
                     // Domains still outside the gate — each later slice of BIO-0007 (b) removes one entry
                     'src/apps/families/domains/home/**',
                     'src/apps/families/domains/parts/**',
-                    'src/apps/families/domains/storage/**',
                     // Each holds a guard or fallback no test can reach; BIO-0097 removes those, and then these entries
                     'src/apps/families/domains/sets/components/CompletionGauge.vue',
                     'src/apps/families/domains/sets/pages/AddSetPage.vue',
                     'src/apps/families/domains/sets/pages/EditSetPage.vue',
                     'src/apps/families/domains/sets/pages/ScanSetPage.vue',
                     'src/apps/families/domains/sets/pages/SetDetailPage.vue',
+                    'src/apps/families/domains/storage/pages/AddStoragePage.vue',
+                    'src/apps/families/domains/storage/pages/EditStoragePage.vue',
+                    'src/apps/families/domains/storage/pages/StorageDetailPage.vue',
+                    'src/apps/families/domains/storage/pages/StorageOverviewPage.vue',
                     // Design prototypes driving canvas, WebGL and animation APIs happy-dom lacks — ruled outside the gate (BIO-0043)
                     'src/apps/showcase/pages/**',
                     'src/shared/services/auth/types.ts',

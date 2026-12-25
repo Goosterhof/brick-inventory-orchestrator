@@ -90,6 +90,8 @@ const mockStorageOption = {
     parentId: null,
     row: 1,
     column: 2,
+    gridRows: null,
+    gridColumns: null,
     childIds: [2],
 };
 
@@ -100,6 +102,8 @@ const mockChildOption = {
     parentId: 1,
     row: null,
     column: null,
+    gridRows: null,
+    gridColumns: null,
     childIds: [],
 };
 
@@ -275,6 +279,8 @@ describe('StorageOverviewPage', () => {
             parentId: null,
             row: 1,
             column: 3,
+            gridRows: null,
+            gridColumns: null,
             childIds: [],
         };
 
@@ -306,6 +312,79 @@ describe('StorageOverviewPage', () => {
             // Assert
             expect(wrapper.text()).toContain('Lade B');
             expect(wrapper.text()).not.toContain('Lade A');
+        });
+
+        it('should ignore case and surrounding spaces in the search', async () => {
+            // Arrange
+            mockAllItems.value = [mockStorageOption, mockStorageOptionB];
+            const wrapper = renderPage();
+            await flushPromises();
+
+            // Act & Assert — by name
+            await wrapper.get('input[type="search"]').setValue('  LADE b ');
+            expect(wrapper.findAllComponents({name: 'ListItemButton'}).map((item) => item.text())).toStrictEqual([
+                'Lade BRechterla op plank 1',
+            ]);
+
+            // Act & Assert — by description
+            await wrapper.get('input[type="search"]').setValue('linkerLA');
+            expect(wrapper.findAllComponents({name: 'ListItemButton'}).map((item) => item.text())).toStrictEqual([
+                'Lade ALinkerla op plank 1',
+            ]);
+        });
+
+        it('should list a matching child on its own and open it when clicked', async () => {
+            // Arrange — the parent matches as well; both are flat results
+            mockAllItems.value = [mockStorageOption, mockChildOption, mockStorageOptionB];
+            const wrapper = renderPage();
+            await flushPromises();
+            await wrapper.get('input[type="search"]').setValue('Lade A');
+            const results = wrapper.findAllComponents({name: 'ListItemButton'});
+            expect(results).toHaveLength(2);
+            expect(wrapper.findComponent({name: 'StorageTreeNode'}).exists()).toBe(false);
+
+            // Act
+            await results[1]?.trigger('click');
+            await flushPromises();
+
+            // Assert
+            expect(mockGoToRoute).toHaveBeenCalledExactlyOnceWith('storage-detail', 2);
+        });
+
+        it('should show the tree again when the search holds only spaces', async () => {
+            // Arrange
+            mockAllItems.value = [mockStorageOption, mockStorageOptionB];
+            const wrapper = renderPage();
+            await flushPromises();
+            await wrapper.get('input[type="search"]').setValue('Lade B');
+
+            // Act
+            await wrapper.get('input[type="search"]').setValue('   ');
+
+            // Assert
+            expect(wrapper.findAllComponents({name: 'StorageTreeNode'})).toHaveLength(2);
+        });
+
+        it('should show the grid size of a result only when both dimensions are set', async () => {
+            // Arrange
+            mockAllItems.value = [
+                {...mockStorageOption, gridRows: 4, gridColumns: 6},
+                {...mockStorageOptionB, gridRows: 4, gridColumns: null},
+                {...mockStorageOptionB, id: 4, gridRows: null, gridColumns: 6},
+            ];
+            const wrapper = renderPage();
+            await flushPromises();
+
+            // Act
+            await wrapper.get('input[type="search"]').setValue('Lade');
+
+            // Assert
+            const results = wrapper.findAllComponents({name: 'ListItemButton'});
+            expect(results.map((item) => item.text().includes('storage.gridDimensions'))).toStrictEqual([
+                true,
+                false,
+                false,
+            ]);
         });
 
         it('should show no results when search matches nothing', async () => {

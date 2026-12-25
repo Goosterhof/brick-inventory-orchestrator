@@ -31,7 +31,12 @@ vi.mock('@shared/components/ConfirmDialog.vue', () => ({
         name: 'ConfirmDialog',
         props: ['open', 'title', 'message'],
         emits: ['confirm', 'cancel'],
-        template: '<div />',
+        template: `
+            <div>
+                <button data-testid="confirm"><slot name="confirm" /></button>
+                <button data-testid="cancel"><slot name="cancel" /></button>
+            </div>
+        `,
     },
 }));
 
@@ -55,11 +60,20 @@ vi.mock('@script-development/ui-inputs', () => createMockUiInputs());
 vi.mock('@phosphor-icons/vue', () => ({PhX: {template: '<i />'}}));
 
 // atom-at-call-site: the page composes FormField + the TextInput (name),
-// Textarea (description) and NumberInput (row/column) atoms; unstub them so the
-// slots render.
+// Textarea (description) and NumberInput (row/column) atoms, and fills
+// ConfirmDialog's button slots; unstub them so the slots render.
 const renderPage = () =>
     shallowMount(EditStoragePage, {
-        global: {stubs: {FormField: false, SingleSelect: false, TextInput: false, NumberInput: false, Textarea: false}},
+        global: {
+            stubs: {
+                FormField: false,
+                SingleSelect: false,
+                TextInput: false,
+                NumberInput: false,
+                Textarea: false,
+                ConfirmDialog: false,
+            },
+        },
     });
 
 const {mockGetOrFailById, mockGoToRoute, mockCurrentRouteId, mockPatch, mockDelete, mockRetrieveAll} = vi.hoisted(
@@ -228,6 +242,44 @@ describe('EditStoragePage', () => {
         });
     });
 
+    it('should patch the location with every value entered in the form', async () => {
+        // Arrange
+        mockGetOrFailById.mockResolvedValue(createMockAdapted());
+        mockPatch.mockResolvedValue({});
+        const wrapper = renderPage();
+        await flushPromises();
+
+        // Act
+        await wrapper.get('input:not([type="number"])').setValue('Drawer B');
+        await wrapper.get('textarea').setValue('Moved to plank 2');
+        await wrapper.findAll('input[type="number"]')[0]?.setValue('3');
+        await wrapper.findAll('input[type="number"]')[1]?.setValue('5');
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        // Assert
+        expect(mockPatch).toHaveBeenCalledExactlyOnceWith({
+            name: 'Drawer B',
+            description: 'Moved to plank 2',
+            parentId: 2,
+            row: 3,
+            column: 5,
+        });
+    });
+
+    it('should label the confirm dialog buttons with what they do', async () => {
+        // Arrange
+        mockGetOrFailById.mockResolvedValue(createMockAdapted());
+
+        // Act
+        const wrapper = renderPage();
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.get('[data-testid="confirm"]').text()).toBe('storage.delete');
+        expect(wrapper.get('[data-testid="cancel"]').text()).toBe('common.cancel');
+    });
+
     it('should update a number field on valid numeric input', async () => {
         // Arrange
         mockGetOrFailById.mockResolvedValue(createMockAdapted());
@@ -294,6 +346,31 @@ describe('EditStoragePage', () => {
         await flushPromises();
 
         expect(mockPatch).toHaveBeenCalledWith(expect.objectContaining({row: null, column: null}));
+    });
+
+    it.each([
+        {
+            parent: 'has rows but no columns',
+            options: [{id: 2, name: 'Rack', parentId: null, gridRows: 4, gridColumns: null}],
+        },
+        {
+            parent: 'has columns but no rows',
+            options: [{id: 2, name: 'Rack', parentId: null, gridRows: null, gridColumns: 6}],
+        },
+        {parent: 'is not in the store', options: []},
+    ])('should hide and clear row and column when the parent $parent', async ({options}) => {
+        // Arrange
+        mockStorageOptions.value = options;
+        const adapted = createMockAdapted();
+        mockGetOrFailById.mockResolvedValue(adapted);
+
+        // Act
+        const wrapper = renderPage();
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.findAll('input[type="number"]')).toHaveLength(0);
+        expect(adapted.mutable.value).toMatchObject({row: null, column: null});
     });
 
     it('should show loading state initially', () => {
@@ -388,6 +465,7 @@ describe('EditStoragePage', () => {
         await flushPromises();
 
         // Act
+        expect(wrapper.findComponent({name: 'ConfirmDialog'}).props('open')).toBe(false);
         (wrapper.findComponent({name: 'DangerButton'}).vm as ComponentPublicInstance).$emit('click');
         await wrapper.vm.$nextTick();
 
