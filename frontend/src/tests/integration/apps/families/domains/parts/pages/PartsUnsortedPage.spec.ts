@@ -1,5 +1,6 @@
 import PartsUnsortedPage from '@app/domains/parts/pages/PartsUnsortedPage.vue';
 import PlacePartModal from '@app/modals/PlacePartModal.vue';
+import {familyRouterService} from '@app/services';
 import {mockServer} from '@integration/helpers/mock-server';
 import {TextInput} from '@script-development/ui-inputs';
 import BackButton from '@shared/components/BackButton.vue';
@@ -195,8 +196,7 @@ describe('PartsUnsortedPage — integration', () => {
         await wrapper.findComponent(BackButton).find('button').trigger('click');
         await flushPromises();
 
-        const {familyRouterService} = await import('@app/services');
-        expect(familyRouterService.getUrlForRouteName('parts')).toBe('/parts');
+        await vi.waitFor(() => expect(familyRouterService.currentRouteRef.value.name).toBe('parts'));
     });
 
     it('renders the unknown-sets callout when shortfalls is empty but unknown sets are present', async () => {

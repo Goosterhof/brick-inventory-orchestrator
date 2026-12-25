@@ -1,6 +1,7 @@
 import type {VueWrapper} from '@vue/test-utils';
 
 import PartsPage from '@app/domains/parts/pages/PartsPage.vue';
+import {exportCsv} from '@shared/helpers/csv';
 import {flushPromises, shallowMount} from '@vue/test-utils';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -307,6 +308,25 @@ describe('PartsPage', () => {
             expect(chipTexts).toContain('Red');
         });
 
+        it('should offer each color once, in alphabetical order, and none for parts without a color', async () => {
+            // Arrange — first seen as Red, Blue
+            const colorless = {...mockPartsData[2], partId: 30, colorId: null, colorName: null};
+            const chipsFor = async (rows: Record<string, unknown>[]) => {
+                mockGetRequest.mockResolvedValue({data: makeEnvelope(rows)});
+                const wrapper = shallowMount(PartsPage, {global: {stubs: {FormField: false, TextInput: false}}});
+                await flushPromises();
+                return wrapper.findAllComponents({name: 'FilterChip'}).map((chip) => chip.text());
+            };
+
+            // Act
+            const chips = await chipsFor(mockPartsData);
+            const chipsWithColorless = await chipsFor([...mockPartsData, colorless]);
+
+            // Assert
+            expect(chips.filter((text) => ['Blue', 'Red'].includes(text))).toStrictEqual(['Blue', 'Red']);
+            expect(chipsWithColorless).toStrictEqual(chips);
+        });
+
         it('should show all-colors chip', async () => {
             // Arrange
             mockGetRequest.mockResolvedValue({data: makeEnvelope()});
@@ -408,8 +428,9 @@ describe('PartsPage', () => {
         });
 
         it('should sort by quantity descending when quantity chip is clicked', async () => {
-            // Arrange
-            mockGetRequest.mockResolvedValue({data: makeEnvelope()});
+            // Arrange — quantities 12, 3 and 20 in the feed
+            const mostStored = {...mockPartsData[2], partId: 30, partName: 'Slope 45', quantity: 20};
+            mockGetRequest.mockResolvedValue({data: makeEnvelope([...mockPartsData, mostStored])});
             const wrapper = shallowMount(PartsPage, {global: {stubs: {FormField: false, TextInput: false}}});
             await flushPromises();
 
@@ -424,7 +445,7 @@ describe('PartsPage', () => {
             const quantities = wrapper
                 .findAllComponents({name: 'PartListItem'})
                 .map((i) => i.props('quantity') as number);
-            expect(quantities).toStrictEqual([12, 3]);
+            expect(quantities).toStrictEqual([20, 12, 3]);
         });
 
         it('should sort by color name when color sort chip is clicked', async () => {
@@ -443,6 +464,28 @@ describe('PartsPage', () => {
             // Assert
             const colors = wrapper.findAllComponents({name: 'PartListItem'}).map((i) => i.props('colorName') as string);
             expect(colors).toStrictEqual(['Blue', 'Red']);
+        });
+
+        it('should sort parts without a color before the named colors', async () => {
+            // Arrange — colorless rows on both sides, so each side of the comparison meets one
+            const colorless = {...mockPartsData[2], colorId: null, colorName: null, colorRgb: null};
+            const rows = [{...colorless, partId: 30}, ...mockPartsData, {...colorless, partId: 40}];
+            mockGetRequest.mockResolvedValue({data: makeEnvelope(rows)});
+            const wrapper = shallowMount(PartsPage, {global: {stubs: {FormField: false, TextInput: false}}});
+            await flushPromises();
+
+            // Act
+            const colorSortChip = wrapper
+                .findAllComponents({name: 'FilterChip'})
+                .find((c) => c.text() === 'parts.sortColor');
+            emit(colorSortChip, 'click');
+            await flushPromises();
+
+            // Assert
+            const colors = wrapper
+                .findAllComponents({name: 'PartListItem'})
+                .map((i) => i.props('colorName') as unknown);
+            expect(colors).toStrictEqual([null, null, 'Blue', 'Red']);
         });
 
         it('should mark the active sort chip', async () => {
@@ -470,6 +513,26 @@ describe('PartsPage', () => {
 
             // Assert — Brick 2 x 3 has familySetId: null so it's an orphan
             expect(wrapper.text()).toContain('parts.orphanParts');
+        });
+
+        it('should mark a grouped part as orphan when only a later row has no family set', async () => {
+            // Arrange
+            const [redInDrawerA, redInDrawerB] = mockPartsData;
+            const rows = [redInDrawerA, {...redInDrawerB, familySetId: null}] as Record<string, unknown>[];
+            mockGetRequest.mockResolvedValue({data: makeEnvelope(rows)});
+
+            // Act
+            const wrapper = shallowMount(PartsPage, {global: {stubs: {FormField: false, TextInput: false}}});
+            await flushPromises();
+
+            // Assert
+            const items = wrapper.findAllComponents({name: 'PartListItem'});
+            expect(items).toHaveLength(1);
+            expect(items[0]?.findAll('span').map((span) => span.text())).toStrictEqual([
+                'Drawer A (8x)',
+                'Drawer B (4x)',
+                'parts.orphanParts',
+            ]);
         });
 
         it('should filter to only orphan parts when orphan chip is clicked', async () => {
@@ -643,6 +706,33 @@ describe('PartsPage', () => {
                 .findAllComponents({name: 'PrimaryButton'})
                 .find((btn) => btn.text() === 'common.export');
             expect(exportButton?.exists()).toBe(true);
+        });
+
+        it('should export the parts on screen, one row per part and color with all its locations', async () => {
+            // Arrange
+            const colorless = {...mockPartsData[2], partId: 30, partNum: '3003', colorId: null, colorName: null};
+            const slope = {...mockPartsData[2], partId: 40, partNum: '3040', partName: 'Slope 45'};
+            mockGetRequest.mockResolvedValue({data: makeEnvelope([...mockPartsData, colorless, slope])});
+            const wrapper = shallowMount(PartsPage, {global: {stubs: {FormField: false, TextInput: false}}});
+            await flushPromises();
+            await wrapper.get('input[type="search"]').setValue('brick');
+
+            // Act
+            const exportButton = wrapper
+                .findAllComponents({name: 'PrimaryButton'})
+                .find((btn) => btn.text() === 'common.export');
+            emit(exportButton, 'click');
+
+            // Assert
+            expect(exportCsv).toHaveBeenCalledExactlyOnceWith(
+                ['Part Number', 'Name', 'Color', 'Total Quantity', 'Storage Locations'],
+                [
+                    ['3002', 'Brick 2 x 3', 'Blue', '3', 'Drawer A (3x)'],
+                    ['3003', 'Brick 2 x 3', '', '3', 'Drawer A (3x)'],
+                    ['3001', 'Brick 2 x 4', 'Red', '12', 'Drawer A (8x); Drawer B (4x)'],
+                ],
+                'lego-parts.csv',
+            );
         });
 
         it('should not show export button when no parts exist', async () => {
