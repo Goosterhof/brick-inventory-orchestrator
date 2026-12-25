@@ -175,17 +175,16 @@ The gate does not yet measure the whole frontend. `coverage.exclude` in `vitest.
 
 - `src/shared/`;
 - the families app's `services/` and `stores/`, and its modals;
-- the families domains `about`, `auth`, `brick-dna`, `home` and `settings` (route modules and pages), the files of `sets` and `storage` that BIO-0097 doesn't name, and the admin `home` domain;
+- every families domain (route modules, pages and what they are built from), except the eleven files BIO-0097 names, and the admin `home` domain;
 - the showcase components.
 
 What stays outside, and why:
 
-- **One families domain still to come** — `parts`, the last slice of epic BIO-0007 (option b).
-- **Nine files, until BIO-0097** — of `sets` `CompletionGauge`, `AddSetPage`, `EditSetPage`, `ScanSetPage` and `SetDetailPage`, and of `storage` all four pages, each hold a guard or fallback that no test can reach (ADR-0007: remove it, don't ignore it). Their reachable lines have unit tests; BIO-0097 removes the rest and these entries.
+- **Eleven files, until BIO-0097** — of `parts` `PartsPage` and `PartsUnsortedPage`, of `sets` `CompletionGauge`, `AddSetPage`, `EditSetPage`, `ScanSetPage` and `SetDetailPage`, and of `storage` all four pages, each hold a guard or fallback that no test can reach (ADR-0007: remove it, don't ignore it). Their reachable lines have unit tests; BIO-0097 removes the rest and these entries.
 - **Showcase prototypes, by ruling** — `src/apps/showcase/pages/**` are design prototypes driving canvas, WebGL and animation APIs that happy-dom does not implement. They are outside the gate deliberately (investor ruling 2026-10-16, BIO-0043), not waiting for a slice.
 - **Bootstrap and typing** — every app's `main.ts`, `App.vue`, `router/` and `types/`.
 
-Excluded app code is exercised by the page integration suite (`npm run test:integration:run`, ADR-0024), which CI runs but which carries **no coverage threshold**, and by nothing that measures branches. Stryker's `mutate` list is narrower still (`src/shared/` helpers, composables, middleware and auth). So a dead branch in an excluded domain can ship under a green "100%": BIO-0016 did exactly that (duplicate-set detection dead in `AddSetPage`/`ScanSetPage`, fixed in PR #286). When you change excluded code, its tests are yours to write; the gate will not ask for them.
+Excluded app code is exercised by the page integration suite (`npm run test:integration:run`, ADR-0024), which CI runs but which carries **no coverage threshold**, and by nothing that measures branches. Stryker's `mutate` list is narrower still (`src/shared/` helpers, composables, middleware and auth). So a dead branch in an excluded file can ship under a green "100%": BIO-0016 did exactly that (duplicate-set detection dead in `AddSetPage`/`ScanSetPage`, fixed in PR #286). When you change excluded code, its tests are yours to write; the gate will not ask for them.
 
 ## Style Guide — Neo-Brutalist LEGO Aesthetic
 

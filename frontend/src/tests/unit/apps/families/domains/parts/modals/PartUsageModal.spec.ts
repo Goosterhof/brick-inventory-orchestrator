@@ -144,6 +144,36 @@ describe('PartUsageModal', () => {
         expect(header.text()).toContain('3001');
     });
 
+    it.each([
+        {partName: 'Brick 2 x 4', alt: 'Brick 2 x 4'},
+        {partName: null, alt: '3001'},
+    ])('describes the part image as $alt when the name is $partName', async ({partName, alt}) => {
+        // Arrange
+        mockGetRequest.mockResolvedValue({data: {...mockUsageResponse, partName}});
+
+        // Act
+        const wrapper = mountModal();
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.get('img').attributes('alt')).toBe(alt);
+        expect(wrapper.get('img').attributes('src')).toBe('https://example.com/3001.jpg');
+    });
+
+    it('titles the dialog', () => {
+        // Arrange — unstub the dialog so its title slot renders
+        mockGetRequest.mockReturnValue(new Promise(() => {}));
+
+        // Act
+        const wrapper = shallowMount(PartUsageModal, {
+            props: {open: true, partNum: '3001', colorId: 1},
+            global: {stubs: {ModalDialog: false}},
+        });
+
+        // Assert
+        expect(wrapper.text()).toContain('parts.usageTitle');
+    });
+
     it('renders one ListItemButton per usage entry with set details and status badge', async () => {
         // Arrange
         mockGetRequest.mockResolvedValue({data: mockUsageResponse});
@@ -170,6 +200,27 @@ describe('PartUsageModal', () => {
         expect(secondText).toContain('sets.wishlist');
         // shortfall is 0 → shortfall pill is not rendered
         expect(secondText).not.toContain('parts.usageShortfall');
+    });
+
+    it.each([
+        {status: 'sealed', label: 'sets.sealed'},
+        {status: 'built', label: 'sets.built'},
+        {status: 'in_progress', label: 'sets.inProgress'},
+        {status: 'in_storage', label: 'sets.inStorage'},
+        {status: 'incomplete', label: 'sets.incomplete'},
+        {status: 'wishlist', label: 'sets.wishlist'},
+    ])('labels a set with status $status', async ({status, label}) => {
+        // Arrange
+        mockGetRequest.mockResolvedValue({
+            data: {...mockUsageResponse, usages: [{...mockUsageResponse.usages[0], status}]},
+        });
+
+        // Act
+        const wrapper = mountModal();
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.findComponent({name: 'BadgeLabel'}).text()).toBe(label);
     });
 
     it('navigates to the set detail page when a usage row is clicked', async () => {

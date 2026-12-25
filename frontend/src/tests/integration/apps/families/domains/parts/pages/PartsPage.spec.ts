@@ -1,4 +1,5 @@
 import PartsPage from '@app/domains/parts/pages/PartsPage.vue';
+import {familyRouterService} from '@app/services';
 import {mockServer} from '@integration/helpers/mock-server';
 import {TextInput} from '@script-development/ui-inputs';
 import EmptyState from '@shared/components/EmptyState.vue';
@@ -113,9 +114,8 @@ describe('PartsPage — integration', () => {
         await wrapper.find("[data-testid='parts-missing-cta']").trigger('click');
         await flushPromises();
 
-        // The families app uses a custom RouterService; verify the named route resolves to /parts/missing.
-        const {familyRouterService} = await import('@app/services');
-        expect(familyRouterService.getUrlForRouteName('parts-missing')).toBe('/parts/missing');
+        // The route changes only once its page has loaded, so waiting for it leaves no import behind for the teardown.
+        await vi.waitFor(() => expect(familyRouterService.currentRouteRef.value.name).toBe('parts-missing'));
     });
 
     it("renders the 'See parts to place' CTA in the page header even when no parts are stored", async () => {
@@ -136,8 +136,7 @@ describe('PartsPage — integration', () => {
         await wrapper.find("[data-testid='parts-unsorted-cta']").trigger('click');
         await flushPromises();
 
-        const {familyRouterService} = await import('@app/services');
-        expect(familyRouterService.getUrlForRouteName('parts-unsorted')).toBe('/parts/unsorted');
+        await vi.waitFor(() => expect(familyRouterService.currentRouteRef.value.name).toBe('parts-unsorted'));
     });
 
     it('renders search input and filter chips for sorting and colors', async () => {
@@ -309,7 +308,7 @@ describe('PartsPage — integration', () => {
         await wrapper.find("[data-testid='usage-set-7']").trigger('click');
         await flushPromises();
 
-        const {familyRouterService} = await import('@app/services');
-        expect(familyRouterService.getUrlForRouteName('sets-detail', 7)).toBe('/sets/7');
+        await vi.waitFor(() => expect(familyRouterService.currentRouteRef.value.name).toBe('sets-detail'));
+        expect(familyRouterService.currentRouteRef.value.params.id).toBe('7');
     });
 });
