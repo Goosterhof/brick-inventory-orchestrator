@@ -5,12 +5,13 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 const {createMockAxios, createMockFsHelpers, createMockStringTs, createMockFamilyServices, createMockFamilyStores} =
     await vi.hoisted(() => import('../../../../../../helpers'));
 
-const {mockGetRequest, mockGoToRoute, mockIsLoggedIn, mockRetrieveAll, mockGetAll} = vi.hoisted(() => ({
+const {mockGetRequest, mockGoToRoute, mockIsLoggedIn, mockRetrieveAll, mockGetAll, mockPlay} = vi.hoisted(() => ({
     mockGetRequest: vi.fn<() => Promise<unknown>>(),
     mockGoToRoute: vi.fn<() => Promise<void>>(),
     mockIsLoggedIn: {value: true},
     mockRetrieveAll: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
     mockGetAll: {value: [] as {set?: {year?: number | null}}[]},
+    mockPlay: vi.fn<(sound: string) => void>(),
 }));
 
 vi.mock('axios', () => createMockAxios());
@@ -21,6 +22,7 @@ vi.mock('@app/services', () =>
         familyHttpService: {getRequest: mockGetRequest},
         familyAuthService: {isLoggedIn: mockIsLoggedIn},
         familyRouterService: {goToRoute: mockGoToRoute},
+        familySoundService: {play: mockPlay},
     }),
 );
 vi.mock('@app/stores', () =>
@@ -73,6 +75,46 @@ describe('HomePage', () => {
             expect(bricks.find((b) => b.props('color') === '#F5C518')).toBeDefined();
             expect(bricks.find((b) => b.props('color') === '#C41A16')).toBeDefined();
             expect(bricks.find((b) => b.props('color') === '#0055BF')).toBeDefined();
+        });
+
+        it('should navigate to the login page when the login link is clicked', async () => {
+            // Arrange
+            mockIsLoggedIn.value = false;
+            const wrapper = shallowMount(HomePage);
+
+            // Act
+            await wrapper.findComponent({name: 'NavLink'}).trigger('click');
+
+            // Assert
+            expect(wrapper.findComponent({name: 'NavLink'}).text()).toBe('auth.logIn');
+            expect(mockGoToRoute).toHaveBeenCalledExactlyOnceWith('login');
+        });
+
+        it.each([
+            {position: 'top', index: 0},
+            {position: 'middle', index: 1},
+            {position: 'bottom', index: 2},
+        ])('should lift only the $position brick while it is hovered and pressed', async ({index}) => {
+            // Arrange
+            mockIsLoggedIn.value = false;
+            const wrapper = shallowMount(HomePage);
+            const lifts = () =>
+                wrapper
+                    .findAll<HTMLElement>('.brick-anim-pickup')
+                    .map((brick) => brick.element.style.transform.replace(/^translateY\((.*)\)$/, '$1'));
+            const liftsWith = (lift: string) => [0, 1, 2].map((position) => (position === index ? lift : '0px'));
+            const brick = wrapper.findAll('.brick-anim-pickup')[index];
+
+            // Act & Assert
+            await brick?.trigger('mouseenter');
+            expect(lifts()).toStrictEqual(liftsWith('-6px'));
+            await brick?.trigger('mousedown');
+            expect(lifts()).toStrictEqual(liftsWith('-10px'));
+            await brick?.trigger('mouseup');
+            expect(lifts()).toStrictEqual(liftsWith('-6px'));
+            await brick?.trigger('mouseleave');
+            expect(lifts()).toStrictEqual(liftsWith('0px'));
+            expect(mockPlay.mock.calls).toStrictEqual([['snap'], ['thud']]);
         });
 
         it('should not fetch stats', () => {
@@ -179,6 +221,53 @@ describe('HomePage', () => {
             expect(statusCards.length).toBe(2);
         });
 
+        it('should label every status with its own count, and an unknown status by its raw name', async () => {
+            // Arrange
+            const setsByStatus = {
+                sealed: 1,
+                built: 2,
+                in_progress: 3,
+                in_storage: 4,
+                incomplete: 5,
+                wishlist: 6,
+                sold: 7,
+            };
+            mockGetRequest.mockResolvedValue({data: {...mockStatsResponse, setsByStatus}});
+
+            // Act
+            const wrapper = shallowMount(HomePage);
+            await flushPromises();
+
+            // Assert — the first three cards are the headline stats
+            const statusCards = wrapper.findAllComponents({name: 'StatCard'}).slice(3);
+            expect(
+                statusCards.map((card) => Object.values(card.props() as {label: string; value: string})),
+            ).toStrictEqual([
+                ['sets.sealed', '1'],
+                ['sets.built', '2'],
+                ['sets.inProgress', '3'],
+                ['sets.inStorage', '4'],
+                ['sets.incomplete', '5'],
+                ['sets.wishlist', '6'],
+                ['sold', '7'],
+            ]);
+        });
+
+        it('should show the piece count only when parts are stored', async () => {
+            // Arrange
+            mockGetRequest.mockResolvedValueOnce({data: mockStatsResponse});
+            mockGetRequest.mockResolvedValueOnce({data: {...mockStatsResponse, totalPartsQuantity: 0}});
+
+            // Act
+            const withParts = shallowMount(HomePage);
+            const withoutParts = shallowMount(HomePage);
+            await flushPromises();
+
+            // Assert
+            expect(withParts.text()).toContain('home.totalPieces');
+            expect(withoutParts.text()).not.toContain('home.totalPieces');
+        });
+
         it('should render quick action links', async () => {
             // Arrange
             mockGetRequest.mockResolvedValue({data: mockStatsResponse});
@@ -228,6 +317,26 @@ describe('HomePage', () => {
 
             // Assert
             expect(mockGoToRoute).toHaveBeenCalledWith('storage');
+        });
+
+        it.each([
+            {label: 'navigation.parts', route: 'parts'},
+            {label: 'home.actionScan', route: 'sets-scan'},
+            {label: 'home.actionIdentify', route: 'sets-identify'},
+            {label: 'home.actionImport', route: 'settings'},
+        ])('should navigate to $route when quick action $label is clicked', async ({label, route}) => {
+            // Arrange
+            mockGetRequest.mockResolvedValue({data: mockStatsResponse});
+            const wrapper = shallowMount(HomePage);
+            await flushPromises();
+
+            // Act
+            const link = wrapper.findAllComponents({name: 'NavLink'}).find((candidate) => candidate.text() === label);
+            await link?.trigger('click');
+            await flushPromises();
+
+            // Assert
+            expect(mockGoToRoute).toHaveBeenCalledExactlyOnceWith(route);
         });
 
         it('should handle empty stats', async () => {

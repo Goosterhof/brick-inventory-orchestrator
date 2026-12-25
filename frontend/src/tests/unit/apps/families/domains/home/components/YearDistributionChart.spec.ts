@@ -99,6 +99,21 @@ describe('YearDistributionChart', () => {
         expect(yearLabels.map((s) => s.text())).toStrictEqual(['1990', '2000', '2010', '2023']);
     });
 
+    it('should render empty bars when every count is zero', () => {
+        // Arrange — 0 out of a maximum of 0 is not a number
+        const distribution = new Map<number, number>([
+            [2020, 0],
+            [2021, 0],
+        ]);
+
+        // Act
+        const wrapper = shallowMount(YearDistributionChart, {props: {distribution}});
+
+        // Assert
+        const widths = wrapper.findAll("[bg='brick-yellow']").map((bar) => bar.attributes('style'));
+        expect(widths).toStrictEqual(['width: 0%;', 'width: 0%;']);
+    });
+
     it('should round bar width percentages', () => {
         // Arrange — 1/3 = 33.33... should round to 33%
         const distribution = new Map<number, number>([
