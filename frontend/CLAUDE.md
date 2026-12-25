@@ -175,12 +175,13 @@ The gate does not yet measure the whole frontend. `coverage.exclude` in `vitest.
 
 - `src/shared/`;
 - the families app's `services/` and `stores/`, and its modals;
-- the families domains `about`, `auth`, `brick-dna` and `settings` (route modules and pages), and the admin `home` domain;
+- the families domains `about`, `auth`, `brick-dna` and `settings` (route modules and pages), the files of `sets` that BIO-0097 doesn't name, and the admin `home` domain;
 - the showcase components.
 
 What stays outside, and why:
 
-- **Four families domains still to come** — `home`, `parts`, `storage` and `sets` are excluded one entry each. Epic BIO-0007 (option b) brings them under the gate one slice at a time; each slice removes its entry.
+- **Three families domains still to come** — `home`, `parts` and `storage` are excluded one entry each. Epic BIO-0007 (option b) brings them under the gate one slice at a time; each slice removes its entry.
+- **Five files of `sets`, until BIO-0097** — `CompletionGauge`, `AddSetPage`, `EditSetPage`, `ScanSetPage` and `SetDetailPage` each hold a guard or fallback that no test can reach (ADR-0007: remove it, don't ignore it). Their reachable lines have unit tests; BIO-0097 removes the rest and these entries.
 - **Showcase prototypes, by ruling** — `src/apps/showcase/pages/**` are design prototypes driving canvas, WebGL and animation APIs that happy-dom does not implement. They are outside the gate deliberately (investor ruling 2026-10-16, BIO-0043), not waiting for a slice.
 - **Bootstrap and typing** — every app's `main.ts`, `App.vue`, `router/` and `types/`.
 

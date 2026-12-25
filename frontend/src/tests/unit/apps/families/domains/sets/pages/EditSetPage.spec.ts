@@ -23,7 +23,18 @@ vi.mock('@script-development/ui-inputs', () => createMockUiInputs());
 
 vi.mock('@phosphor-icons/vue', () => ({PhX: {template: '<i />'}}));
 vi.mock('@shared/components/ConfirmDialog.vue', () => ({
-    default: {name: 'ConfirmDialog', props: ['open'], emits: ['confirm', 'cancel'], template: '<div><slot /></div>'},
+    default: {
+        name: 'ConfirmDialog',
+        props: ['open'],
+        emits: ['confirm', 'cancel'],
+        template: `
+            <div>
+                <slot />
+                <button data-testid="confirm"><slot name="confirm" /></button>
+                <button data-testid="cancel"><slot name="cancel" /></button>
+            </div>
+        `,
+    },
 }));
 vi.mock('@shared/components/DangerButton.vue', () => ({
     default: {name: 'DangerButton', emits: ['click'], template: '<button><slot /></button>'},
@@ -95,10 +106,20 @@ const createMockAdapted = () => ({
 });
 
 // atom-at-call-site: the page composes FormField + SingleSelect (status) +
-// NumberInput / DateInput / Textarea controls; unstub them so the slots render.
+// NumberInput / DateInput / Textarea controls, and fills ConfirmDialog's button
+// slots; unstub them so the slots render.
 const renderPage = () =>
     shallowMount(EditSetPage, {
-        global: {stubs: {FormField: false, SingleSelect: false, NumberInput: false, DateInput: false, Textarea: false}},
+        global: {
+            stubs: {
+                FormField: false,
+                SingleSelect: false,
+                NumberInput: false,
+                DateInput: false,
+                Textarea: false,
+                ConfirmDialog: false,
+            },
+        },
     });
 
 describe('EditSetPage', () => {
@@ -211,6 +232,75 @@ describe('EditSetPage', () => {
         expect(mockPatch).toHaveBeenCalledWith(expect.objectContaining({quantity: 1}));
     });
 
+    it('should patch the set with every value entered in the form', async () => {
+        // Arrange
+        mockGetOrFailById.mockResolvedValue(createMockAdapted());
+        mockPatch.mockResolvedValue({});
+        const wrapper = renderPage();
+        await flushPromises();
+
+        // Act
+        await wrapper.get('input[type="number"]').setValue('3');
+        const storedOption = wrapper.findAll('[role="option"]').find((option) => option.text() === 'sets.inStorage');
+        await storedOption?.trigger('click');
+        await wrapper.get('input[type="date"]').setValue('2025-02-20');
+        await wrapper.get('textarea').setValue('Moved to the attic');
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        // Assert
+        expect(mockPatch).toHaveBeenCalledExactlyOnceWith({
+            quantity: 3,
+            status: 'in_storage',
+            purchaseDate: '2025-02-20',
+            notes: 'Moved to the attic',
+        });
+    });
+
+    it('should offer each status under its own label', async () => {
+        // Arrange
+        mockGetOrFailById.mockResolvedValue(createMockAdapted());
+
+        // Act
+        const wrapper = renderPage();
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.findComponent({name: 'SingleSelect'}).props('options')).toStrictEqual([
+            {id: 'sealed', label: 'sets.sealed'},
+            {id: 'built', label: 'sets.built'},
+            {id: 'in_progress', label: 'sets.inProgress'},
+            {id: 'in_storage', label: 'sets.inStorage'},
+            {id: 'incomplete', label: 'sets.incomplete'},
+            {id: 'wishlist', label: 'sets.wishlist'},
+        ]);
+    });
+
+    it('should name the set by its own number when it carries no nested set', async () => {
+        // Arrange
+        mockGetOrFailById.mockResolvedValue({...createMockAdapted(), setNum: '10179-1', set: undefined});
+
+        // Act
+        const wrapper = renderPage();
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.text()).toContain('(10179-1)');
+    });
+
+    it('should label the confirm dialog buttons with what they do', async () => {
+        // Arrange
+        mockGetOrFailById.mockResolvedValue(createMockAdapted());
+
+        // Act
+        const wrapper = renderPage();
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.get('[data-testid="confirm"]').text()).toBe('sets.delete');
+        expect(wrapper.get('[data-testid="cancel"]').text()).toBe('common.cancel');
+    });
+
     it('should navigate to detail page on successful update', async () => {
         // Arrange
         mockGetOrFailById.mockResolvedValue(createMockAdapted());
@@ -271,6 +361,7 @@ describe('EditSetPage', () => {
         await flushPromises();
 
         // Act
+        expect(wrapper.findComponent({name: 'ConfirmDialog'}).props('open')).toBe(false);
         (wrapper.findComponent({name: 'DangerButton'}).vm as ComponentPublicInstance).$emit('click');
         await wrapper.vm.$nextTick();
 

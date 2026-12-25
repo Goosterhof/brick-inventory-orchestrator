@@ -57,14 +57,21 @@ describe('SetListItem', () => {
         expect(wrapper.text()).toContain('75192-1');
     });
 
-    it('should render the status label', () => {
+    it.each([
+        {status: 'sealed' as const, label: 'sets.sealed'},
+        {status: 'built' as const, label: 'sets.built'},
+        {status: 'in_progress' as const, label: 'sets.inProgress'},
+        {status: 'in_storage' as const, label: 'sets.inStorage'},
+        {status: 'incomplete' as const, label: 'sets.incomplete'},
+        {status: 'wishlist' as const, label: 'sets.wishlist'},
+    ])('should render the label of status $status', ({status, label}) => {
         // Arrange & Act
         const wrapper = shallowMount(SetListItem, {
-            props: {familySet: baseSet, completionPercentage: null, completionLoading: false},
+            props: {familySet: {...baseSet, status}, completionPercentage: null, completionLoading: false},
         });
 
         // Assert
-        expect(wrapper.text()).toContain('sets.built');
+        expect(wrapper.text()).toContain(label);
     });
 
     it('should render the quantity', () => {

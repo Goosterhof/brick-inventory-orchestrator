@@ -207,6 +207,66 @@ describe('SetsOverviewPage — filtering and view modes', () => {
             expect(renderedSetNames(wrapper)).toStrictEqual(['40000-1']);
         });
 
+        it('should ignore case and surrounding spaces in the search', async () => {
+            // Arrange
+            const promoSet = {...mockSealedSet, id: 3, set: {...mockSealedSet.set, setNum: 'PROMO-1', name: 'Gift'}};
+            mockAllItems.value = [mockAdaptedSet, promoSet];
+            const wrapper = shallowMount(SetsOverviewPage, {global: {stubs: {FormField: false, TextInput: false}}});
+            await flushPromises();
+
+            // Act & Assert — by name
+            await wrapper.get('input[type="search"]').setValue('  FALCON ');
+            expect(renderedSetNames(wrapper)).toStrictEqual(['Millennium Falcon']);
+
+            // Act & Assert — by set number
+            await wrapper.get('input[type="search"]').setValue('promo');
+            expect(renderedSetNames(wrapper)).toStrictEqual(['Gift']);
+        });
+
+        it('should offer the themes in alphabetical order after the view modes and statuses', async () => {
+            // Arrange — first seen as Star Wars, Creator Expert, and no theme at all
+            const setWithoutTheme = {...mockSealedSet, id: 3, set: {...mockSealedSet.set, theme: null}};
+            mockAllItems.value = [mockAdaptedSet, setWithoutTheme, mockSealedSet];
+
+            // Act
+            const wrapper = shallowMount(SetsOverviewPage, {global: {stubs: {FormField: false, TextInput: false}}});
+            await flushPromises();
+
+            // Assert
+            expect(wrapper.findAllComponents({name: 'FilterChip'}).map((chip) => chip.text())).toStrictEqual([
+                'sets.viewByTheme',
+                'sets.viewAllSets',
+                'sets.sealed',
+                'sets.inProgress',
+                'sets.built',
+                'sets.inStorage',
+                'sets.incomplete',
+                'sets.wishlist',
+                'Creator Expert',
+                'Star Wars',
+                'Unknown',
+            ]);
+        });
+
+        it.each([
+            {label: 'sets.inProgress', status: 'in_progress'},
+            {label: 'sets.inStorage', status: 'in_storage'},
+            {label: 'sets.incomplete', status: 'incomplete'},
+            {label: 'sets.wishlist', status: 'wishlist'},
+        ])('should show only the sets with status $status behind its chip', async ({label, status}) => {
+            // Arrange
+            mockAllItems.value = [mockAdaptedSet, {...mockSealedSet, status}];
+            const wrapper = shallowMount(SetsOverviewPage, {global: {stubs: {FormField: false, TextInput: false}}});
+            await flushPromises();
+
+            // Act
+            const chip = wrapper.findAllComponents({name: 'FilterChip'}).find((c) => c.text() === label);
+            await chip?.trigger('click');
+
+            // Assert
+            expect(renderedSetNames(wrapper)).toStrictEqual(['Titanic']);
+        });
+
         it('should filter sets by status', async () => {
             // Arrange
             mockAllItems.value = [mockAdaptedSet, mockSealedSet];
@@ -334,9 +394,11 @@ describe('SetsOverviewPage — filtering and view modes', () => {
             expect(items).toHaveLength(2);
         });
 
-        it('should sort flat view alphabetically by set name', async () => {
-            // Arrange
-            mockAllItems.value = [mockAdaptedSet, mockSealedSet];
+        it('should sort flat view alphabetically by set name, or by set number without a name', async () => {
+            // Arrange — stored in reverse, so the order can only come from the sort
+            const setWithoutSummary = {...mockSealedSet, id: 3, setNum: 'Nameless-1', set: undefined};
+            const anotherWithoutSummary = {...setWithoutSummary, id: 4, setNum: 'Bare-1'};
+            mockAllItems.value = [mockSealedSet, setWithoutSummary, mockAdaptedSet, anotherWithoutSummary];
             const wrapper = shallowMount(SetsOverviewPage, {global: {stubs: {FormField: false, TextInput: false}}});
             await flushPromises();
 
@@ -347,9 +409,27 @@ describe('SetsOverviewPage — filtering and view modes', () => {
             await allSetsChip?.trigger('click');
             await flushPromises();
 
-            // Assert — Millennium Falcon comes before Titanic alphabetically
+            // Assert
             const names = renderedSetNames(wrapper);
-            expect(names).toStrictEqual(['Millennium Falcon', 'Titanic']);
+            expect(names).toStrictEqual(['Bare-1', 'Millennium Falcon', 'Nameless-1', 'Titanic']);
+        });
+
+        it('should navigate to the clicked set from the flat view', async () => {
+            // Arrange
+            mockAllItems.value = [mockAdaptedSet, mockSealedSet];
+            const wrapper = shallowMount(SetsOverviewPage, {global: {stubs: {FormField: false, TextInput: false}}});
+            await flushPromises();
+            const allSetsChip = wrapper
+                .findAllComponents({name: 'FilterChip'})
+                .find((c) => c.text() === 'sets.viewAllSets');
+            await allSetsChip?.trigger('click');
+
+            // Act
+            await wrapper.findAllComponents({name: 'SetListItem'})[1]?.trigger('click');
+            await flushPromises();
+
+            // Assert
+            expect(mockGoToRoute).toHaveBeenCalledExactlyOnceWith('sets-detail', 2);
         });
 
         it('should switch back to grouped view when "By theme" chip is clicked', async () => {

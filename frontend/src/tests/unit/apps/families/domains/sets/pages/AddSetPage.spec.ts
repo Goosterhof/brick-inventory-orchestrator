@@ -1,4 +1,5 @@
-import type {FamilySet} from '@app/types/familySet';
+import type {FamilySet, FamilySetDraft} from '@app/types/familySet';
+import type {Ref} from 'vue';
 
 import AddSetPage from '@app/domains/sets/pages/AddSetPage.vue';
 import {FormField} from '@script-development/ui-inputs';
@@ -21,6 +22,8 @@ const {mockCreate, mockGoToRoute} = vi.hoisted(() => ({
     mockGoToRoute: vi.fn<() => Promise<void>>(),
 }));
 const mockStoreGetAll = vi.hoisted(() => ({value: [] as FamilySet[]}));
+// The draft the page received from generateNew(); create() posts whatever this holds.
+const issuedDraft = vi.hoisted(() => ({current: undefined as Ref<Omit<FamilySetDraft, 'setId'>> | undefined}));
 
 // Mirrors the real GET /family-sets wire shape after camelization (ADR-0029):
 // no top-level setNum — the set number lives nested at set.setNum.
@@ -56,16 +59,11 @@ vi.mock('@app/stores', () =>
             retrieveAll: vi.fn<() => Promise<void>>(),
             getById: vi.fn<() => unknown>(),
             getOrFailById: vi.fn<() => Promise<unknown>>(),
-            generateNew: () => ({
-                setNum: '',
-                quantity: 1,
-                status: 'sealed',
-                purchaseDate: null,
-                notes: null,
-                mutable: ref({setNum: '', quantity: 1, status: 'sealed', purchaseDate: null, notes: null}),
-                reset: vi.fn<() => void>(),
-                create: mockCreate,
-            }),
+            generateNew: () => {
+                const draft = {setNum: '', quantity: 1, status: 'sealed' as const, purchaseDate: null, notes: null};
+                issuedDraft.current = ref({...draft});
+                return {...draft, mutable: issuedDraft.current, reset: vi.fn<() => void>(), create: mockCreate};
+            },
         },
     }),
 );
@@ -159,10 +157,11 @@ describe('AddSetPage', () => {
         await flushPromises();
 
         // Assert
-        expect(mockCreate).toHaveBeenCalled();
+        expect(mockCreate).toHaveBeenCalledOnce();
+        expect(issuedDraft.current?.value.quantity).toBe(5);
     });
 
-    it('should ignore non-numeric quantity input and still submit', async () => {
+    it('should submit a cleared quantity as 1', async () => {
         // Arrange
         mockCreate.mockResolvedValue({id: 1, setNum: '75192-1', quantity: 1, status: 'sealed'});
         const wrapper = renderPage();
@@ -173,7 +172,49 @@ describe('AddSetPage', () => {
         await flushPromises();
 
         // Assert
-        expect(mockCreate).toHaveBeenCalled();
+        expect(mockCreate).toHaveBeenCalledOnce();
+        expect(issuedDraft.current?.value.quantity).toBe(1);
+    });
+
+    it('should create the set with every value entered in the form', async () => {
+        // Arrange
+        mockCreate.mockResolvedValue({id: 1});
+        const wrapper = renderPage();
+
+        // Act
+        await setNumberInput(wrapper).setValue('75192-1');
+        await wrapper.get('input[type="number"]').setValue('3');
+        const builtOption = wrapper.findAll('[role="option"]').find((option) => option.text() === 'sets.built');
+        await builtOption?.trigger('click');
+        await wrapper.get('input[type="date"]').setValue('2024-01-15');
+        await wrapper.get('textarea').setValue('Birthday gift');
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        // Assert
+        expect(mockCreate).toHaveBeenCalledOnce();
+        expect(issuedDraft.current?.value).toStrictEqual({
+            setNum: '75192-1',
+            quantity: 3,
+            status: 'built',
+            purchaseDate: '2024-01-15',
+            notes: 'Birthday gift',
+        });
+    });
+
+    it('should offer each status under its own label', () => {
+        // Arrange & Act
+        const wrapper = renderPage();
+
+        // Assert
+        expect(wrapper.findComponent({name: 'SingleSelect'}).props('options')).toStrictEqual([
+            {id: 'sealed', label: 'sets.sealed'},
+            {id: 'built', label: 'sets.built'},
+            {id: 'in_progress', label: 'sets.inProgress'},
+            {id: 'in_storage', label: 'sets.inStorage'},
+            {id: 'incomplete', label: 'sets.incomplete'},
+            {id: 'wishlist', label: 'sets.wishlist'},
+        ]);
     });
 
     it('should navigate to detail page on successful create', async () => {
@@ -240,6 +281,41 @@ describe('AddSetPage', () => {
         expect(wrapper.find("[data-testid='not-found-error']").exists()).toBe(false);
     });
 
+    it('should clear the not-found error as soon as the form is submitted again', async () => {
+        // Arrange
+        const axiosError = new AxiosError('Not found');
+        axiosError.response = {status: 404, data: {}, statusText: '', headers: {}, config: {} as never};
+        mockCreate.mockRejectedValueOnce(axiosError).mockReturnValueOnce(new Promise(() => {}));
+        const wrapper = renderPage();
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(wrapper.find("[data-testid='not-found-error']").exists()).toBe(true);
+
+        // Act
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        // Assert
+        expect(mockCreate).toHaveBeenCalledTimes(2);
+        expect(wrapper.find("[data-testid='not-found-error']").exists()).toBe(false);
+    });
+
+    it('should rethrow an error that got no response', async () => {
+        // Arrange
+        const networkError = new AxiosError('Network Error');
+        mockCreate.mockRejectedValue(networkError);
+        const wrapper = renderPage();
+        const errorHandler = vi.fn<(err: unknown, instance: unknown, info: string) => void>();
+        wrapper.vm.$.appContext.config.errorHandler = errorHandler;
+
+        // Act
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        // Assert
+        expect(errorHandler.mock.calls[0]?.[0]).toBe(networkError);
+    });
+
     it('should rethrow non-422 errors', async () => {
         // Arrange
         const axiosError = new AxiosError('Server error');
@@ -281,6 +357,19 @@ describe('AddSetPage', () => {
             const warning = wrapper.find("[data-testid='duplicate-warning']");
             expect(warning.exists()).toBe(true);
             expect(warning.text()).toContain('sets.duplicateWarning');
+        });
+
+        it('should ignore spaces around the entered set number', async () => {
+            // Arrange
+            mockStoreGetAll.value = [fetchedFamilySet('75192-1')];
+            const wrapper = renderPage();
+
+            // Act
+            await setNumberInput(wrapper).setValue(' 75192-1 ');
+            await flushPromises();
+
+            // Assert
+            expect(wrapper.find("[data-testid='duplicate-warning']").exists()).toBe(true);
         });
 
         it('should fall back to top-level setNum when an entry has no nested set', async () => {

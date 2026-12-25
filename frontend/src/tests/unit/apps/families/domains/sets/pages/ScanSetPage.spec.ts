@@ -2,6 +2,7 @@ import type {FamilySet} from '@app/types/familySet';
 import type {ComponentPublicInstance} from 'vue';
 
 import ScanSetPage from '@app/domains/sets/pages/ScanSetPage.vue';
+import {familyToastService} from '@app/services';
 import {flushPromises, shallowMount} from '@vue/test-utils';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -47,7 +48,7 @@ vi.mock('@shared/components/PrimaryButton.vue', () => ({
     },
 }));
 vi.mock('@shared/components/scanner/BarcodeScanner.vue', () => ({
-    default: {name: 'BarcodeScanner', props: ['resetKey'], emits: ['detect'], template: '<div><slot /></div>'},
+    default: {name: 'BarcodeScanner', props: ['resetKey'], emits: ['detect', 'error'], template: '<div><slot /></div>'},
 }));
 
 vi.mock('axios', () => createMockAxios());
@@ -81,6 +82,9 @@ const mockSetResponse = {
     imageUrl: 'https://example.com/75192.jpg',
 };
 
+const findAddButton = (wrapper: ReturnType<typeof shallowMount>) =>
+    wrapper.findAllComponents({name: 'PrimaryButton'}).find((btn) => btn.text() === 'sets.addToCollection');
+
 describe('ScanSetPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -103,6 +107,20 @@ describe('ScanSetPage', () => {
 
         // Assert
         expect(wrapper.findComponent({name: 'BarcodeScanner'}).exists()).toBe(true);
+    });
+
+    it('should leave a camera error to BarcodeScanner, which offers its own retry', async () => {
+        // Arrange
+        const wrapper = shallowMount(ScanSetPage);
+        const pageBefore = wrapper.html();
+
+        // Act
+        (wrapper.findComponent({name: 'BarcodeScanner'}).vm as ComponentPublicInstance).$emit('error');
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.html()).toBe(pageBefore);
+        expect(mockGetRequest).not.toHaveBeenCalled();
     });
 
     it('should render back button', () => {
@@ -224,6 +242,24 @@ describe('ScanSetPage', () => {
             expect(img.attributes('src')).toBe('https://example.com/75192.jpg');
         });
 
+        it('should leave out the image, year and part count a set does not have', async () => {
+            // Arrange
+            mockGetRequest.mockResolvedValue({data: {...mockSetResponse, year: null, numParts: 0, imageUrl: null}});
+            const wrapper = shallowMount(ScanSetPage);
+
+            // Act
+            (wrapper.findComponent({name: 'BarcodeScanner'}).vm as ComponentPublicInstance).$emit(
+                'detect',
+                '5702015357197',
+            );
+            await flushPromises();
+
+            // Assert
+            expect(wrapper.text()).toContain('Millennium Falcon');
+            expect(wrapper.find('img').exists()).toBe(false);
+            expect(wrapper.findAll('span')).toHaveLength(0);
+        });
+
         it('should show add to collection button when set is found', async () => {
             // Arrange
             mockGetRequest.mockResolvedValue({data: mockSetResponse});
@@ -257,6 +293,29 @@ describe('ScanSetPage', () => {
             expect(wrapper.text()).toContain('sets.scanNoResult');
         });
 
+        it('should drop the earlier set when the next lookup fails', async () => {
+            // Arrange
+            mockGetRequest.mockResolvedValueOnce({data: mockSetResponse}).mockRejectedValueOnce(new Error('Not found'));
+            const wrapper = shallowMount(ScanSetPage);
+            (wrapper.findComponent({name: 'BarcodeScanner'}).vm as ComponentPublicInstance).$emit(
+                'detect',
+                '5702015357197',
+            );
+            await flushPromises();
+
+            // Act
+            (wrapper.findComponent({name: 'BarcodeScanner'}).vm as ComponentPublicInstance).$emit(
+                'detect',
+                '1234567890123',
+            );
+            await flushPromises();
+
+            // Assert
+            expect(wrapper.text()).toContain('1234567890123');
+            expect(wrapper.text()).toContain('sets.scanNoResult');
+            expect(wrapper.text()).not.toContain('Millennium Falcon');
+        });
+
         it('should handle lookup error gracefully', async () => {
             // Arrange
             mockGetRequest.mockRejectedValue(new Error('Network error'));
@@ -275,6 +334,86 @@ describe('ScanSetPage', () => {
     });
 
     describe('add to collection (conveyor flow)', () => {
+        it('should confirm the added set with a success toast', async () => {
+            // Arrange
+            mockGetRequest.mockResolvedValue({data: mockSetResponse});
+            mockPostRequest.mockResolvedValue({data: {id: 42}});
+            const wrapper = shallowMount(ScanSetPage);
+            (wrapper.findComponent({name: 'BarcodeScanner'}).vm as ComponentPublicInstance).$emit(
+                'detect',
+                '5702015357197',
+            );
+            await flushPromises();
+
+            // Act
+            await findAddButton(wrapper)?.trigger('click');
+            await flushPromises();
+
+            // Assert
+            expect(familyToastService.show).toHaveBeenCalledExactlyOnceWith({
+                message: 'sets.scanAddedToast',
+                variant: 'success',
+            });
+        });
+
+        it('should block the add button while adding, and clear the old error on a retry', async () => {
+            // Arrange
+            let rejectSecondPost: ((reason: Error) => void) | undefined;
+            mockGetRequest.mockResolvedValue({data: mockSetResponse});
+            mockPostRequest.mockRejectedValueOnce(new Error('Server error')).mockReturnValueOnce(
+                new Promise((_resolve, reject) => {
+                    rejectSecondPost = reject;
+                }),
+            );
+            const wrapper = shallowMount(ScanSetPage);
+            (wrapper.findComponent({name: 'BarcodeScanner'}).vm as ComponentPublicInstance).$emit(
+                'detect',
+                '5702015357197',
+            );
+            await flushPromises();
+            expect(findAddButton(wrapper)?.attributes('disabled')).toBe('false');
+            expect(wrapper.text()).not.toContain('sets.scanAddError');
+
+            // Act & Assert — the first attempt fails
+            await findAddButton(wrapper)?.trigger('click');
+            await flushPromises();
+            expect(wrapper.text()).toContain('sets.scanAddError');
+            expect(findAddButton(wrapper)?.attributes('disabled')).toBe('false');
+
+            // Act & Assert — the second is running
+            await findAddButton(wrapper)?.trigger('click');
+            expect(wrapper.text()).not.toContain('sets.scanAddError');
+            expect(findAddButton(wrapper)?.attributes('disabled')).toBe('true');
+            rejectSecondPost?.(new Error('Server error'));
+            await flushPromises();
+        });
+
+        it('should clear the old error when another set is scanned', async () => {
+            // Arrange
+            mockGetRequest.mockResolvedValue({data: mockSetResponse});
+            mockPostRequest.mockRejectedValue(new Error('Server error'));
+            const wrapper = shallowMount(ScanSetPage);
+            (wrapper.findComponent({name: 'BarcodeScanner'}).vm as ComponentPublicInstance).$emit(
+                'detect',
+                '5702015357197',
+            );
+            await flushPromises();
+            await findAddButton(wrapper)?.trigger('click');
+            await flushPromises();
+            expect(wrapper.text()).toContain('sets.scanAddError');
+
+            // Act
+            (wrapper.findComponent({name: 'BarcodeScanner'}).vm as ComponentPublicInstance).$emit(
+                'detect',
+                '5702015357197',
+            );
+            await flushPromises();
+
+            // Assert
+            expect(wrapper.text()).toContain('sets.addToCollection');
+            expect(wrapper.text()).not.toContain('sets.scanAddError');
+        });
+
         it('should post set to collection and reset scanner for next scan', async () => {
             // Arrange
             mockGetRequest.mockResolvedValue({data: mockSetResponse});

@@ -23,7 +23,7 @@ vi.mock('@shared/components/PrimaryButton.vue', () => ({
     default: {name: 'PrimaryButton', template: '<button><slot /></button>'},
 }));
 vi.mock('@shared/components/scanner/CameraCapture.vue', () => ({
-    default: {name: 'CameraCapture', emits: ['capture'], template: '<div />'},
+    default: {name: 'CameraCapture', emits: ['capture', 'error'], template: '<div />'},
 }));
 
 vi.mock('axios', () => createMockAxios());
@@ -56,6 +56,29 @@ describe('IdentifyBrickPage', () => {
 
         // Assert
         expect(wrapper.findComponent({name: 'CameraCapture'}).exists()).toBe(true);
+    });
+
+    it('should show no progress, result or error before a photo is taken', () => {
+        // Arrange & Act
+        const wrapper = shallowMount(IdentifyBrickPage);
+
+        // Assert
+        expect(wrapper.findAll('p').map((p) => p.text())).toStrictEqual(['sets.identifyDescription']);
+        expect(wrapper.findComponent({name: 'PrimaryButton'}).exists()).toBe(false);
+    });
+
+    it('should leave a camera error to CameraCapture, which offers its own retry', async () => {
+        // Arrange
+        const wrapper = shallowMount(IdentifyBrickPage);
+        const pageBefore = wrapper.html();
+
+        // Act
+        (wrapper.findComponent({name: 'CameraCapture'}).vm as ComponentPublicInstance).$emit('error');
+        await flushPromises();
+
+        // Assert
+        expect(wrapper.html()).toBe(pageBefore);
+        expect(mockPostRequest).not.toHaveBeenCalled();
     });
 
     it('should render back button', () => {
@@ -91,7 +114,11 @@ describe('IdentifyBrickPage', () => {
         await flushPromises();
 
         // Assert
-        expect(mockPostRequest).toHaveBeenCalledWith('/identify-brick', expect.any(FormData));
+        const formData = expect.any(FormData) as FormData;
+        expect(mockPostRequest).toHaveBeenCalledExactlyOnceWith('/identify-brick', formData);
+        const [, sentData] = mockPostRequest.mock.calls[0] as unknown as [string, FormData];
+        const image = sentData.get('image') as File;
+        expect(image.type).toBe('image/jpeg');
     });
 
     it('should display identified part', async () => {
@@ -206,6 +233,7 @@ describe('IdentifyBrickPage', () => {
 
         // Assert
         expect(wrapper.findComponent({name: 'CameraCapture'}).exists()).toBe(true);
-        expect(wrapper.text()).not.toContain('sets.identifyError');
+        expect(wrapper.findAll('p').map((p) => p.text())).toStrictEqual(['sets.identifyDescription']);
+        expect(wrapper.findComponent({name: 'PrimaryButton'}).exists()).toBe(false);
     });
 });
