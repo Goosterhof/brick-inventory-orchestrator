@@ -53,7 +53,6 @@ export default mergeConfig(
                     'src/apps/**/router/**',
                     'src/apps/**/types/**',
                     // Domains still outside the gate — each later slice of BIO-0007 (b) removes one entry
-                    'src/apps/families/domains/home/**',
                     'src/apps/families/domains/parts/**',
                     // Each holds a guard or fallback no test can reach; BIO-0097 removes those, and then these entries
                     'src/apps/families/domains/sets/components/CompletionGauge.vue',
