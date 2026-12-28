@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "897f25b832ce39448066a8434d698779",
+    "content-hash": "36b87e2a27f674c93b53078a29a80d5f",
     "packages": [
         {
             "name": "brick/math",
@@ -509,8 +509,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-28T15:37:14+00:00",
-            "published-time": "2026-12-28T15:38:22+00:00"
+            "time": "2026-12-28T15:37:14+00:00"
         },
         {
             "name": "fruitcake/php-cors",
@@ -9752,16 +9751,16 @@
         },
         {
             "name": "script-development/phpstan-warroom-rules",
-            "version": "v0.13.1",
+            "version": "v0.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/script-development/phpstan-warroom-rules.git",
-                "reference": "7a252221da69bac145c750c584fc9057e29a5d1c"
+                "reference": "bf26e4fa8136f95f3a9be14cba44fd32c45b07f8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/script-development/phpstan-warroom-rules/zipball/7a252221da69bac145c750c584fc9057e29a5d1c",
-                "reference": "7a252221da69bac145c750c584fc9057e29a5d1c",
+                "url": "https://api.github.com/repos/script-development/phpstan-warroom-rules/zipball/bf26e4fa8136f95f3a9be14cba44fd32c45b07f8",
+                "reference": "bf26e4fa8136f95f3a9be14cba44fd32c45b07f8",
                 "shasum": ""
             },
             "require": {
@@ -9773,13 +9772,17 @@
                 "illuminate/mail": "^12.0 || ^13.0",
                 "nikic/php-parser": "^5.0",
                 "php": "^8.4",
-                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan": "^2.3",
                 "psr/log": "^3.0"
             },
             "require-dev": {
                 "infection/infection": "^0.35.10",
                 "laravel/pint": "^1.18",
-                "phpunit/phpunit": "^13.4"
+                "phpunit/phpunit": "^13.4",
+                "shipmonk/dead-code-detector": "1.6.1"
+            },
+            "suggest": {
+                "shipmonk/dead-code-detector": "Reports unused code through the opt-in dead-code.neon (tested against 1.6.1)"
             },
             "type": "phpstan-extension",
             "extra": {
@@ -9807,9 +9810,9 @@
             ],
             "support": {
                 "issues": "https://github.com/script-development/phpstan-warroom-rules/issues",
-                "source": "https://github.com/script-development/phpstan-warroom-rules/tree/v0.13.1"
+                "source": "https://github.com/script-development/phpstan-warroom-rules/tree/v0.15.0"
             },
-            "time": "2026-11-10T06:49:07+00:00"
+            "time": "2026-12-24T08:42:42+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -11542,5 +11545,5 @@
     "platform-overrides": {
         "php": "8.5"
     },
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
