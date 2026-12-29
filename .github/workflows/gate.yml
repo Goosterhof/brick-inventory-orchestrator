@@ -46,6 +46,7 @@ jobs:
                         - 'scripts/**'
                       frontend:
                         - 'frontend/**'
+                        - '.claude/docs/domain-map.md'
                         - '.github/workflows/frontend-ci.yml'
                         - 'docker/frontend.Dockerfile'
                         - 'docker-compose.yml'
