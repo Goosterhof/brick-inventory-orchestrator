@@ -12,7 +12,6 @@ Every wing of the building table, mapped. Update this when adding or modifying d
 | **parts**     | The Parts Bin — individual bricks across your collection                       | `/parts`, `/parts/missing`                                                          | Yes                        |
 | **storage**   | The Drawer System — where bricks live when they are not being built            | `/storage`, `/storage/add`, `/storage/:id`, `/storage/:id/edit`                     | Yes                        |
 | **settings**  | The Workbench — family preferences and configuration                           | `/settings`                                                                         | Yes                        |
-| **brick-dna** | The DNA Lab — color diversity, top parts, and rarest bricks in your collection | `/brick-dna`                                                                        | Yes                        |
 | **about**     | About page                                                                     | `/about`                                                                            | No                         |
 
 ### Domain Details
