@@ -4,10 +4,10 @@ declare(strict_types = 1);
 
 use App\Actions\Auth\LoginUserAction;
 use App\DataTransferObjects\Input\Auth\LoginUserData;
+use App\Exceptions\InvalidCredentialsException;
 use App\Models\User;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Validation\ValidationException;
 
 covers(LoginUserAction::class);
 
@@ -51,7 +51,7 @@ describe('LoginUserAction', function(): void {
         expect($result)->toBe($userInstance);
     });
 
-    it('should throw validation exception when password is incorrect', function(): void {
+    it('should refuse when password is incorrect', function(): void {
         // arrange
         $userInstance = \Mockery::mock(User::class);
         $userInstance->allows('getAttribute')->with('password')->andReturn('hashed_password');
@@ -85,9 +85,9 @@ describe('LoginUserAction', function(): void {
 
         // act & assert
         $action->execute($loginData);
-    })->throws(ValidationException::class);
+    })->throws(InvalidCredentialsException::class);
 
-    it('should throw validation exception when user does not exist', function(): void {
+    it('should refuse when user does not exist', function(): void {
         // arrange
         $builder = \Mockery::mock(Builder::class);
         $builder->shouldReceive('where')
@@ -114,5 +114,5 @@ describe('LoginUserAction', function(): void {
 
         // act & assert
         $action->execute($loginData);
-    })->throws(ValidationException::class);
+    })->throws(InvalidCredentialsException::class);
 });

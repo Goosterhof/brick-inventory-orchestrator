@@ -40,7 +40,6 @@ final readonly class TestParentResourceData extends ResourceData
 
     public static function from(Model $model): static
     {
-        $model->loadMissing(self::requiredRelations());
         self::validateRelationsLoaded($model);
 
         return new self(
@@ -112,7 +111,6 @@ describe('ResourceData', function(): void {
             $parentModel = \Mockery::mock(Model::class);
             $parentModel->allows('getAttribute')->with('id')->andReturn(1);
             $parentModel->allows('getAttribute')->with('child')->andReturn($childModel);
-            $parentModel->shouldReceive('loadMissing')->andReturnSelf();
             $parentModel->shouldReceive('relationLoaded')->with('child')->andReturnTrue();
 
             // act
@@ -191,7 +189,6 @@ describe('ResourceData', function(): void {
             // arrange
             $model = \Mockery::mock(Model::class);
             $model->allows('getAttribute')->with('id')->andReturn(1);
-            $model->shouldReceive('loadMissing')->andReturnSelf();
             $model->shouldReceive('relationLoaded')->with('child')->andReturnFalse();
 
             // act & assert
@@ -208,7 +205,6 @@ describe('ResourceData', function(): void {
             $model = \Mockery::mock(Model::class);
             $model->allows('getAttribute')->with('id')->andReturn(1);
             $model->allows('getAttribute')->with('child')->andReturn($childModel);
-            $model->shouldReceive('loadMissing')->andReturnSelf();
             $model->shouldReceive('relationLoaded')->with('child')->andReturnTrue();
 
             // act & assert — no exception thrown

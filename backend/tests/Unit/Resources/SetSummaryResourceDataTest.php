@@ -25,7 +25,7 @@ describe('SetSummaryResourceData', function(): void {
         $set->allows('getAttribute')->with('theme')->andReturn($theme);
         $set->allows('getAttribute')->with('num_parts')->andReturn(7_541);
         $set->allows('getAttribute')->with('image_url')->andReturn('https://example.com/falcon.jpg');
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
 
         // act
         $resource = SetSummaryResourceData::from($set);
@@ -54,7 +54,7 @@ describe('SetSummaryResourceData', function(): void {
         $set->allows('getAttribute')->with('theme')->andReturn(null);
         $set->allows('getAttribute')->with('num_parts')->andReturn(878);
         $set->allows('getAttribute')->with('image_url')->andReturn(null);
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
 
         // act
         $resource = SetSummaryResourceData::from($set);
@@ -80,7 +80,7 @@ describe('SetSummaryResourceData', function(): void {
         $set->allows('getAttribute')->with('theme')->andReturn($theme);
         $set->allows('getAttribute')->with('num_parts')->andReturn(7_541);
         $set->allows('getAttribute')->with('image_url')->andReturn('https://example.com/falcon.jpg');
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
 
         // act
         $array = SetSummaryResourceData::from($set)->toArray();

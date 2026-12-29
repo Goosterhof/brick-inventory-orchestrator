@@ -27,7 +27,7 @@ describe('FamilySetResourceData', function(): void {
         $set->allows('getAttribute')->with('theme')->andReturn($theme);
         $set->allows('getAttribute')->with('num_parts')->andReturn(7_541);
         $set->allows('getAttribute')->with('image_url')->andReturn('https://example.com/falcon.jpg');
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
 
         $purchaseDate = new \DateTimeImmutable('2025-01-15');
 
@@ -39,7 +39,6 @@ describe('FamilySetResourceData', function(): void {
         $familySet->allows('getAttribute')->with('purchase_date')->andReturn($purchaseDate);
         $familySet->allows('getAttribute')->with('notes')->andReturn('Birthday gift');
         $familySet->allows('getAttribute')->with('set')->andReturn($set);
-        $familySet->shouldReceive('loadMissing')->andReturnSelf();
         $familySet->shouldReceive('relationLoaded')->with('set')->andReturnTrue();
 
         // act
@@ -68,7 +67,7 @@ describe('FamilySetResourceData', function(): void {
         $set->allows('getAttribute')->with('theme')->andReturn(null);
         $set->allows('getAttribute')->with('num_parts')->andReturn(878);
         $set->allows('getAttribute')->with('image_url')->andReturn(null);
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
 
         $familySet = \Mockery::mock(FamilySet::class);
         $familySet->allows('getAttribute')->with('id')->andReturn(2);
@@ -78,7 +77,6 @@ describe('FamilySetResourceData', function(): void {
         $familySet->allows('getAttribute')->with('purchase_date')->andReturn(null);
         $familySet->allows('getAttribute')->with('notes')->andReturn(null);
         $familySet->allows('getAttribute')->with('set')->andReturn($set);
-        $familySet->shouldReceive('loadMissing')->andReturnSelf();
         $familySet->shouldReceive('relationLoaded')->with('set')->andReturnTrue();
 
         // act
@@ -101,7 +99,7 @@ describe('FamilySetResourceData', function(): void {
         $set->allows('getAttribute')->with('theme')->andReturn(null);
         $set->allows('getAttribute')->with('num_parts')->andReturn(1_508);
         $set->allows('getAttribute')->with('image_url')->andReturn(null);
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
 
         $familySet = \Mockery::mock(FamilySet::class);
         $familySet->allows('getAttribute')->with('id')->andReturn(3);
@@ -111,7 +109,6 @@ describe('FamilySetResourceData', function(): void {
         $familySet->allows('getAttribute')->with('purchase_date')->andReturn(null);
         $familySet->allows('getAttribute')->with('notes')->andReturn(null);
         $familySet->allows('getAttribute')->with('set')->andReturn($set);
-        $familySet->shouldReceive('loadMissing')->andReturnSelf();
         $familySet->shouldReceive('relationLoaded')->with('set')->andReturnTrue();
 
         // act

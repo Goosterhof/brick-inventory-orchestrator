@@ -40,7 +40,10 @@ describe('LoginController', function(): void {
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['email']);
+            ->assertExactJson([
+                'message' => 'The provided credentials are incorrect.',
+                'errors' => ['email' => ['The provided credentials are incorrect.']],
+            ]);
     });
 
     it('should return 422 for non-existent user', function(): void {
@@ -50,7 +53,10 @@ describe('LoginController', function(): void {
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['email']);
+            ->assertExactJson([
+                'message' => 'The provided credentials are incorrect.',
+                'errors' => ['email' => ['The provided credentials are incorrect.']],
+            ]);
     });
 
     it('should require email and password', function(): void {

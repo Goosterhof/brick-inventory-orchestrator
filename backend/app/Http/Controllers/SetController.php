@@ -27,7 +27,7 @@ class SetController extends Controller
 
         return $this->respondForSyncStatus(
             $setPartsResultData,
-            fn(): JsonResponse => SetWithPartsResourceData::from($setPartsResultData->set)->toResponse(),
+            fn(): JsonResponse => SetWithPartsResourceData::from($setPartsResultData->set->loadMissing(SetWithPartsResourceData::EAGER_LOAD))->toResponse(),
         );
     }
 
@@ -35,7 +35,7 @@ class SetController extends Controller
     {
         $set = $getSetByEanAction->execute($ean);
 
-        return SetSummaryResourceData::from($set)->toResponse();
+        return SetSummaryResourceData::from($set->loadMissing(SetSummaryResourceData::EAGER_LOAD))->toResponse();
     }
 
     public function storageMap(

@@ -36,7 +36,8 @@ function mockStorageOptionPart(array $overrides = []): MockInterface&StorageOpti
     $storageOptionPart->allows('getAttribute')->with('quantity')->andReturn($overrides['quantity'] ?? 15);
     $storageOptionPart->allows('getAttribute')->with('part')->andReturn($part);
     $storageOptionPart->allows('getAttribute')->with('color')->andReturn($color);
-    $storageOptionPart->shouldReceive('loadMissing')->andReturnSelf();
+    $storageOptionPart->shouldReceive('relationLoaded')->with('part')->andReturnTrue();
+    $storageOptionPart->shouldReceive('relationLoaded')->with('color')->andReturnTrue();
 
     return $storageOptionPart;
 }

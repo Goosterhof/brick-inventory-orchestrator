@@ -33,7 +33,7 @@ final readonly class SetWithPartsResourceData extends ResourceData
      */
     public static function from(Model $model): static
     {
-        $model->loadMissing(self::requiredRelations());
+        self::validateRelationsLoaded($model);
 
         return new self(
             id: $model->id,
