@@ -70,8 +70,7 @@ const closePlaceModal = () => {
     selectedEntry.value = null;
 };
 
-const handlePlaced = async (detail: PlacedDetail) => {
-    const partName = selectedEntry.value?.partName ?? '';
+const handlePlaced = async (partName: string, detail: PlacedDetail) => {
     showPlaceModal.value = false;
     selectedEntry.value = null;
     familyToastService.show({
@@ -304,7 +303,7 @@ const exportCsvFile = () => {
             :max-quantity="selectedEntry.shortfall"
             :needed-by-set-nums="selectedEntry.neededBySetNums"
             @close="closePlaceModal"
-            @assigned="handlePlaced"
+            @assigned="handlePlaced(selectedEntry.partName, $event)"
         />
     </div>
 </template>

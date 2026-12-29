@@ -29,8 +29,6 @@ const duplicateMatch = computed(() => {
     return familySetStoreModule.getAll.value.find((s) => (s.set?.setNum ?? s.setNum) === enteredSetNum) ?? null;
 });
 
-const showDuplicateWarning = computed(() => duplicateMatch.value !== null && !duplicateDismissed.value);
-
 const dismissDuplicate = () => {
     duplicateDismissed.value = true;
 };
@@ -106,7 +104,7 @@ const onSubmit = () => {
             </div>
 
             <div
-                v-if="showDuplicateWarning"
+                v-if="duplicateMatch && !duplicateDismissed"
                 p="4"
                 bg="[var(--brick-surface-highlight)]"
                 class="brick-border"
@@ -118,8 +116,8 @@ const onSubmit = () => {
                 <p font="bold" text="sm [var(--brick-highlight-text)]">
                     {{
                         t('sets.duplicateWarning')
-                            .value.replace('{quantity}', String(duplicateMatch?.quantity ?? 0))
-                            .replace('{status}', duplicateMatch?.status ?? '')
+                            .value.replace('{quantity}', String(duplicateMatch.quantity))
+                            .replace('{status}', duplicateMatch.status)
                     }}
                 </p>
                 <button

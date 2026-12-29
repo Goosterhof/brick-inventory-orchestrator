@@ -175,12 +175,11 @@ The gate does not yet measure the whole frontend. `coverage.exclude` in `vitest.
 
 - `src/shared/`;
 - the families app's `services/` and `stores/`, and its modals;
-- every families domain (route modules, pages and what they are built from), except the eleven files BIO-0097 names, and the admin `home` domain;
+- every families domain (route modules, pages and what they are built from), and the admin `home` domain;
 - the showcase components.
 
 What stays outside, and why:
 
-- **Eleven files, until BIO-0097** — of `parts` `PartsPage` and `PartsUnsortedPage`, of `sets` `CompletionGauge`, `AddSetPage`, `EditSetPage`, `ScanSetPage` and `SetDetailPage`, and of `storage` all four pages, each hold a guard or fallback that no test can reach (ADR-0007: remove it, don't ignore it). Their reachable lines have unit tests; BIO-0097 removes the rest and these entries.
 - **Showcase prototypes, by ruling** — `src/apps/showcase/pages/**` are design prototypes driving canvas, WebGL and animation APIs that happy-dom does not implement. They are outside the gate deliberately (investor ruling 2026-10-16, BIO-0043), not waiting for a slice.
 - **Bootstrap and typing** — every app's `main.ts`, `App.vue`, `router/` and `types/`.
 

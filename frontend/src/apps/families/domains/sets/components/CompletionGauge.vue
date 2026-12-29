@@ -13,7 +13,7 @@ const state = computed<GaugeState>(() => {
 });
 
 const clampedPercentage = computed(() => {
-    if (percentage === null) return 0;
+    if (percentage === null) return null;
     if (percentage < 0) return 0;
     if (percentage > 100) return 100;
     return percentage;
@@ -23,17 +23,15 @@ const barColor = computed(() => {
     switch (state.value) {
         case 'empty':
             return 'brick-red';
-        case 'partial':
-            return 'brick-yellow';
         case 'complete':
             return 'baseplate-green';
         default:
-            return '[var(--brick-surface-subtle)]';
+            return 'brick-yellow';
     }
 });
 
 const labelText = computed(() => {
-    if (state.value === 'unknown') return unknownLabel;
+    if (clampedPercentage.value === null) return unknownLabel;
     return `${String(Math.round(clampedPercentage.value))}%`;
 });
 

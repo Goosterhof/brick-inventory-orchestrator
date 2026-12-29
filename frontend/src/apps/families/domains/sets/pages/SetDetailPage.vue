@@ -72,7 +72,6 @@ const getAvailableQuantity = (setPart: SetPart): number => {
 
 const buildStats = computed(() => {
     if (!setWithParts.value || storageMap.value.length === 0) return null;
-    if (adapted.value?.status === 'wishlist') return null;
 
     const regularParts = setWithParts.value.parts.filter((p) => !p.isSpare);
     let partsComplete = 0;
@@ -89,6 +88,7 @@ const buildStats = computed(() => {
     }
 
     return {
+        regularParts,
         uniquePartsTotal: regularParts.length,
         uniquePartsComplete: partsComplete,
         totalNeeded,
@@ -99,12 +99,10 @@ const buildStats = computed(() => {
 
 const missingParts = computed(() => {
     if (!buildStats.value || buildStats.value.canBuild) return [];
-    if (!setWithParts.value) return [];
 
-    return setWithParts.value.parts
-        .filter((p) => !p.isSpare)
+    return buildStats.value.regularParts
         .filter((p) => getAvailableQuantity(p) < p.quantity)
-        .map((p) => ({...p, available: getAvailableQuantity(p), missing: p.quantity - getAvailableQuantity(p)}));
+        .map((p) => ({...p, available: getAvailableQuantity(p)}));
 });
 
 const showMissingParts = ref(false);
@@ -115,7 +113,7 @@ const brickLinkUrl = (partNum: string): string =>
 const SYNC_POLL_INTERVAL_MS = 2000;
 const SYNC_POLL_MAX_ATTEMPTS = 15;
 
-const loadParts = async (setNum: string) => {
+const loadParts = async (setNum: string | undefined) => {
     partsLoading.value = true;
     partsSyncing.value = false;
     partsError.value = null;
@@ -193,9 +191,8 @@ const updateStatus = async (newStatus: FamilySet['status']) => {
     }
 };
 
-const goToEdit = async () => {
-    if (!adapted.value) return;
-    await familyRouterService.goToRoute('sets-edit', adapted.value.id);
+const goToEdit = async (id: number) => {
+    await familyRouterService.goToRoute('sets-edit', id);
 };
 
 const goBack = async () => {
@@ -212,12 +209,10 @@ const closeAssignModal = () => {
     selectedPart.value = null;
 };
 
-const handleAssigned = () => {
+const handleAssigned = (setNum: string | undefined) => {
     showAssignModal.value = false;
     selectedPart.value = null;
-    if (adapted.value) {
-        loadParts(adapted.value.set?.setNum ?? adapted.value.setNum ?? '');
-    }
+    loadParts(setNum);
 };
 
 const toPartIdentity = (part: SetPart): PartIdentity => ({
@@ -331,11 +326,11 @@ const toPartIdentity = (part: SetPart): PartIdentity => ({
                     </div>
 
                     <div flex gap="4" m="t-4">
-                        <PrimaryButton @click="goToEdit">{{ t('sets.edit').value }}</PrimaryButton>
+                        <PrimaryButton @click="goToEdit(adapted.id)">{{ t('sets.edit').value }}</PrimaryButton>
                         <PrimaryButton
                             v-if="!setWithParts && adapted.status !== 'wishlist'"
                             :disabled="partsLoading"
-                            @click="loadParts(adapted.set?.setNum ?? adapted.setNum ?? '')"
+                            @click="loadParts(adapted.set?.setNum ?? adapted.setNum)"
                         >
                             {{ t('sets.loadParts').value }}
                         </PrimaryButton>
@@ -574,7 +569,7 @@ const toPartIdentity = (part: SetPart): PartIdentity => ({
                 :existing-locations="getStorageLocations(selectedPart)"
                 :title="t('sets.assignPartTitle').value"
                 @close="closeAssignModal"
-                @assigned="handleAssigned"
+                @assigned="handleAssigned(adapted.set?.setNum ?? adapted.setNum)"
             />
         </template>
     </div>

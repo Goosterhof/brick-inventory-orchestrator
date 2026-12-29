@@ -165,7 +165,6 @@ const usagePartNum = ref('');
 const usageColorId = ref<number | null>(null);
 
 const openUsageModal = (part: GroupedFamilyPart) => {
-    if (part.colorId === null) return;
     usagePartNum.value = part.partNum;
     usageColorId.value = part.colorId;
     usageModalOpen.value = true;
@@ -175,8 +174,7 @@ const closeUsageModal = () => {
     usageModalOpen.value = false;
 };
 
-const usageButtonLabel = (part: GroupedFamilyPart) =>
-    `${t('parts.usageOpenModalLabel').value}: ${part.partName ?? part.partNum}`;
+const usageButtonLabel = (part: GroupedFamilyPart) => `${t('parts.usageOpenModalLabel').value}: ${part.partName}`;
 </script>
 
 <template>
