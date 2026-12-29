@@ -44,7 +44,7 @@ Cross-wing, regardless of which wing the work lands in:
 
 1. **Implement the build** — features, Actions, components, services, whatever the Work Order specifies
 2. **Write tests alongside code** — Foundry mandate: 100% on Actions/Services, 90% on Controllers; Gallery mandate: 100% lines/functions/branches/statements
-3. **Maintain quality** — every commit passes the wing's pre-commit and pre-push gauntlets
+3. **Maintain quality** — every PR passes the wing's CI gauntlet
 4. **Respect the boundary fences** — Foundry (Deptrac); Gallery (lint, import rules, architecture tests)
 5. **Build for showcase** — every implementation demonstrates scalability and architectural maturity
 

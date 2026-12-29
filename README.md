@@ -11,7 +11,6 @@ brick-inventory-orchestrator/     # The Baseplate (this repo)
 ├── backend/             # The Brick — Laravel 12 API (PHP 8.5, PostgreSQL)
 ├── frontend/            # The Plate — Vue 3 SPA (TypeScript, Vite)
 ├── e2e/                 # Set Assembly Check — Playwright E2E suite
-├── .githooks/           # Root pre-commit + pre-push dispatchers
 ├── .github/             # CI workflows (backend-ci, frontend-ci, e2e) + dependabot
 ├── docker/              # Local dev Dockerfiles (backend + frontend)
 ├── Dockerfile           # Production image — multi-stage, backend serves frontend
@@ -35,7 +34,7 @@ cd brick-inventory-orchestrator
 make init
 ```
 
-`make init` runs `make hooks-install` (wires git hooks to `.githooks/`), copies `.env.example` to `.env`, builds the Docker images, starts the services, installs backend dependencies, generates the application key, and runs the database migrations.
+`make init` copies `.env.example` to `.env`, builds the Docker images, starts the services, installs backend dependencies, generates the application key, and runs the database migrations.
 
 ### Day-to-day commands
 
@@ -47,7 +46,7 @@ make logs             # follow combined logs
 make migrate          # run pending migrations
 make test             # run the backend + frontend test suites
 make lint             # lint both surfaces
-make doctor           # preflight checklist (containers, hooks, env)
+make doctor           # preflight checklist (containers, env)
 ```
 
 The full command list lives in the [Makefile](Makefile).

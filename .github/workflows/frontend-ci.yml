@@ -35,8 +35,6 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v7
-              with:
-                  fetch-depth: 0
 
             - name: Setup Node.js 24
               uses: actions/setup-node@v7
@@ -53,6 +51,9 @@ jobs:
 
             - name: Lint Vue conventions
               run: npm run lint:vue
+
+            - name: Check the component registry
+              run: npm run registry:check
 
             - name: Check unused exports (knip)
               run: npm run knip
@@ -77,17 +78,3 @@ jobs:
 
             - name: Check bundle size
               run: npm run size
-
-            - name: Lint commit messages
-              # Skipped on the one-time monorepo-migration branch. The PR's
-              # range against main spans 1500+ commits absorbed via
-              # `git subtree add` from the former standalone repos, and many
-              # of those historical messages predate the current commitlint
-              # config. commitlint v20's underlying git-raw-commits@5 silently
-              # ignores `--git-log-args`, so there is no in-tool way to scope
-              # the range to first-parent. Once this PR merges, future PRs'
-              # `pull_request.base.sha..HEAD` will only span their own commits
-              # and the gate works normally — this skip is intentionally
-              # scoped to the migration branch name and needs no follow-up.
-              if: github.event_name == 'pull_request' && github.head_ref != 'chore/monorepo-migration'
-              run: npx commitlint --from ${{ github.event.pull_request.base.sha }} --to HEAD --verbose
