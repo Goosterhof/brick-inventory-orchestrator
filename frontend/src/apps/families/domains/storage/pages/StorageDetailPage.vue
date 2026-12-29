@@ -38,9 +38,8 @@ onMounted(async () => {
     loading.value = false;
 });
 
-const goToEdit = async () => {
-    if (!adapted.value) return;
-    await familyRouterService.goToRoute('storage-edit', adapted.value.id);
+const goToEdit = async (id: number) => {
+    await familyRouterService.goToRoute('storage-edit', id);
 };
 
 const goBack = async () => {
@@ -74,7 +73,7 @@ const goBack = async () => {
                 </DetailRow>
 
                 <div m="t-4">
-                    <PrimaryButton @click="goToEdit">{{ t('storage.edit').value }}</PrimaryButton>
+                    <PrimaryButton @click="goToEdit(adapted.id)">{{ t('storage.edit').value }}</PrimaryButton>
                 </div>
             </div>
 
