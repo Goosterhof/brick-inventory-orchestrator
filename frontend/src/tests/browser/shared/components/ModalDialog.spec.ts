@@ -122,7 +122,7 @@ describe('ModalDialog (browser)', () => {
             wrapper = mountModal(true);
 
             // Act
-            await wrapper.find("div[bg='white']").trigger('click');
+            await wrapper.find('dialog > div').trigger('click');
 
             // Assert
             expect(onClose).not.toHaveBeenCalled();

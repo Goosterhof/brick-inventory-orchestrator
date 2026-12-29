@@ -73,6 +73,12 @@ jobs:
             - name: Integration tests
               run: npm run test:integration:run
 
+            - name: Install Chromium for the browser tests
+              run: npx playwright install --with-deps chromium
+
+            - name: Browser tests
+              run: npm run test:browser:run
+
             - name: Build
               run: npm run build
 

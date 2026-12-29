@@ -1,10 +1,13 @@
+import vue from '@vitejs/plugin-vue';
 import {playwright} from '@vitest/browser-playwright';
+import UnoCSS from 'unocss/vite';
 import {defineConfig, mergeConfig} from 'vitest/config';
 
 import viteConfig from './vite.config';
 
 export default mergeConfig(
-    viteConfig,
+    // The app's own list also holds the Vue devtools, which throw in the test page and fail a run whose tests all pass
+    {...viteConfig, plugins: [vue(), UnoCSS()]},
     defineConfig({
         test: {
             root: import.meta.dirname,

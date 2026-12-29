@@ -160,7 +160,7 @@ HTTP middleware can be registered/unregistered at runtime.
 
 ### CI
 
-`.github/workflows/frontend-ci.yml`: oxlint, lint:vue, registry:check, knip, format:check, type-check, test:coverage, Stryker, test:integration, build, size. `gate.yml` runs commitlint on every PR. Root `CLAUDE.md` § Before a Push names what to run first.
+`.github/workflows/frontend-ci.yml`: oxlint, lint:vue, registry:check, knip, format:check, type-check, test:coverage, Stryker, test:integration, test:browser, build, size. `gate.yml` runs commitlint on every PR. Root `CLAUDE.md` § Before a Push names what to run first.
 
 Run `npm run test:integration:run` yourself when you change a module the integration layer mocks wholesale: that class passed every local gate and failed only in CI once (PR #253).
 
