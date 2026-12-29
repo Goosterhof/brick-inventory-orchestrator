@@ -72,8 +72,7 @@ if [ "$has_input" -eq 0 ]; then
     fail_closed=1
 fi
 
-# Backend. `phpstan:types` is not in backend-ci.yml; this hook is the only place it runs. composer
-# audit stays out of this hook by Commander ruling (ADR-0028 Amendment 3).
+# Backend. composer audit stays out of this hook by Commander ruling (ADR-0028 Amendment 3).
 if [ "$fail_closed" -eq 1 ] || printf '%s\n' "$changed_files" | grep -Eq '^backend/'; then
     if [ ! -d backend/vendor ]; then
         echo "[skip] PHPStan — backend/vendor/ is missing; run: composer install -d backend" >&2

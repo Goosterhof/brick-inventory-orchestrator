@@ -8,8 +8,9 @@ name: Gate
 # it always runs, detects which workflows should have triggered, waits for
 # their checks, and reports an aggregate pass/fail. A path-filter skip
 # (the workflow did not run at all) is treated as a pass — same as how a
-# human reviewer would interpret it. The one lane with no path filter is
-# composer-audit: it runs on every PR, and only its success passes.
+# human reviewer would interpret it. The lanes with no path filter are
+# composer-audit and commits: they run on every PR, and only their success
+# passes.
 
 on:
     pull_request:
@@ -119,8 +120,33 @@ jobs:
         name: composer-audit
         uses: ./.github/workflows/composer-audit.yml
 
+    commits:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        defaults:
+            run:
+                working-directory: frontend
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: 'npm'
+                  cache-dependency-path: frontend/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci
+
+            # HEAD is the pull request's merge commit: its first parent is main, its second the head.
+            # The event's base.sha can lag behind main and pull in commits that are not the PR's.
+            - name: Lint commit messages
+              run: npx commitlint --from HEAD^1 --to HEAD^2 --verbose
+
     gate:
-        needs: [detect, wait-backend, wait-frontend, wait-e2e, composer-audit]
+        needs: [detect, wait-backend, wait-frontend, wait-e2e, composer-audit, commits]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -131,6 +157,7 @@ jobs:
                   FRONTEND: ${{ needs.wait-frontend.result }}
                   E2E: ${{ needs.wait-e2e.result }}
                   COMPOSER_AUDIT: ${{ needs.composer-audit.result }}
+                  COMMITS: ${{ needs.commits.result }}
               run: |
                   set -e
                   fail=0
@@ -145,10 +172,15 @@ jobs:
                   report wait-backend  "$BACKEND"
                   report wait-frontend "$FRONTEND"
                   report wait-e2e      "$E2E"
-                  if [ "$COMPOSER_AUDIT" = "success" ]; then
-                      echo "PASS  composer-audit: $COMPOSER_AUDIT"
-                  else
-                      echo "FAIL  composer-audit: $COMPOSER_AUDIT"
-                      fail=1
-                  fi
+                  always() {
+                      local name="$1" result="$2"
+                      if [ "$result" = "success" ]; then
+                          echo "PASS  $name: $result"
+                      else
+                          echo "FAIL  $name: $result"
+                          fail=1
+                      fi
+                  }
+                  always composer-audit "$COMPOSER_AUDIT"
+                  always commits        "$COMMITS"
                   exit $fail

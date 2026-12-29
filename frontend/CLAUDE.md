@@ -165,7 +165,7 @@ Hooks are light (ADR-0028 Amendment 2); root `CLAUDE.md` § Git Hooks has the ta
 
 - **Pre-commit:** regenerates the component registry, then lint-staged over the staged files (config in `package.json`).
 - **Pre-push**, when the range touches `frontend/**` outside `*.md`: `npm run type-check` (vue-tsc).
-- **CI only** (`.github/workflows/frontend-ci.yml`): whole-tree oxlint, lint:vue, knip, format:check, test:coverage, Stryker, test:integration, build, size, commitlint. Run `npm run test:integration:run` yourself when you change a module the integration layer mocks wholesale: that class passed every local gate and failed only in CI once (PR #253).
+- **CI only** (`.github/workflows/frontend-ci.yml`): whole-tree oxlint, lint:vue, registry:check, knip, format:check, test:coverage, Stryker, test:integration, build, size. `gate.yml` runs commitlint on every PR. Run `npm run test:integration:run` yourself when you change a module the integration layer mocks wholesale: that class passed every local gate and failed only in CI once (PR #253).
 
 ### Coverage Policy
 
