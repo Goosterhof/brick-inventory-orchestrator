@@ -44,12 +44,12 @@ class StorageOptionController extends Controller
     ): JsonResponse {
         $storageOption = $createStorageOptionAction->execute($user->family, $storageOptionRequest->toDto());
 
-        return StorageOptionResourceData::from($storageOption)->toResponseWithStatus(201);
+        return StorageOptionResourceData::from($storageOption->loadMissing(StorageOptionResourceData::EAGER_LOAD))->toResponseWithStatus(201);
     }
 
     public function show(StorageOption $storageOption): JsonResponse
     {
-        return StorageOptionResourceData::from($storageOption)->toResponse();
+        return StorageOptionResourceData::from($storageOption->loadMissing(StorageOptionResourceData::EAGER_LOAD))->toResponse();
     }
 
     public function update(
@@ -59,7 +59,7 @@ class StorageOptionController extends Controller
     ): JsonResponse {
         $storageOption = $updateStorageOptionAction->execute($storageOption, $storageOptionRequest->toDto());
 
-        return StorageOptionResourceData::from($storageOption)->toResponse();
+        return StorageOptionResourceData::from($storageOption->loadMissing(StorageOptionResourceData::EAGER_LOAD))->toResponse();
     }
 
     public function destroy(
@@ -91,7 +91,7 @@ class StorageOptionController extends Controller
         $storageOptionPart = $assignPartToStorageAction->execute($storageOption, $assignPartRequest->toDto());
         $statusCode = $storageOptionPart->wasRecentlyCreated ? 201 : 200;
 
-        return StorageOptionPartResourceData::from($storageOptionPart)->toResponseWithStatus($statusCode);
+        return StorageOptionPartResourceData::from($storageOptionPart->loadMissing(StorageOptionPartResourceData::EAGER_LOAD))->toResponseWithStatus($statusCode);
     }
 
     public function removePart(

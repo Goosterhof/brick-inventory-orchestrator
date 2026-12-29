@@ -37,7 +37,6 @@ function mockSetPartForSetWith(array $overrides = []): MockInterface&SetPart
     $setPart->allows('getAttribute')->with('element_id')->andReturn($overrides['element_id'] ?? '300101');
     $setPart->allows('getAttribute')->with('part')->andReturn($part);
     $setPart->allows('getAttribute')->with('color')->andReturn($color);
-    $setPart->shouldReceive('loadMissing')->andReturnSelf();
     $setPart->shouldReceive('relationLoaded')->with('part')->andReturnTrue();
     $setPart->shouldReceive('relationLoaded')->with('color')->andReturnTrue();
 
@@ -69,7 +68,8 @@ describe('SetWithPartsResourceData', function(): void {
         $set->allows('getAttribute')->with('num_parts')->andReturn(7_541);
         $set->allows('getAttribute')->with('image_url')->andReturn('https://example.com/falcon.jpg');
         $set->allows('getAttribute')->with('setParts')->andReturn(new Collection([$setPart]));
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
+        $set->shouldReceive('relationLoaded')->with('setParts')->andReturnTrue();
 
         // act
         $resource = SetWithPartsResourceData::from($set);
@@ -103,7 +103,8 @@ describe('SetWithPartsResourceData', function(): void {
         $set->allows('getAttribute')->with('num_parts')->andReturn(878);
         $set->allows('getAttribute')->with('image_url')->andReturn(null);
         $set->allows('getAttribute')->with('setParts')->andReturn(new Collection([]));
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
+        $set->shouldReceive('relationLoaded')->with('setParts')->andReturnTrue();
 
         // act
         $resource = SetWithPartsResourceData::from($set);
@@ -129,7 +130,8 @@ describe('SetWithPartsResourceData', function(): void {
         $set->allows('getAttribute')->with('num_parts')->andReturn(7_541);
         $set->allows('getAttribute')->with('image_url')->andReturn('https://example.com/falcon.jpg');
         $set->allows('getAttribute')->with('setParts')->andReturn(new Collection([$setPart]));
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
+        $set->shouldReceive('relationLoaded')->with('setParts')->andReturnTrue();
 
         // act
         $array = SetWithPartsResourceData::from($set)->toArray();
@@ -164,7 +166,8 @@ describe('SetWithPartsResourceData', function(): void {
         $set->allows('getAttribute')->with('num_parts')->andReturn(5_195);
         $set->allows('getAttribute')->with('image_url')->andReturn(null);
         $set->allows('getAttribute')->with('setParts')->andReturn(new Collection([$setPart1, $setPart2]));
-        $set->shouldReceive('loadMissing')->andReturnSelf();
+        $set->shouldReceive('relationLoaded')->with('theme')->andReturnTrue();
+        $set->shouldReceive('relationLoaded')->with('setParts')->andReturnTrue();
 
         // act
         $resource = SetWithPartsResourceData::from($set);

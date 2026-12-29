@@ -34,7 +34,6 @@ function mockSetPart(array $overrides = []): MockInterface&SetPart
     $setPart->allows('getAttribute')->with('element_id')->andReturn(\array_key_exists('element_id', $overrides) ? $overrides['element_id'] : '300101');
     $setPart->allows('getAttribute')->with('part')->andReturn($part);
     $setPart->allows('getAttribute')->with('color')->andReturn($color);
-    $setPart->shouldReceive('loadMissing')->andReturnSelf();
     $setPart->shouldReceive('relationLoaded')->with('part')->andReturnTrue();
     $setPart->shouldReceive('relationLoaded')->with('color')->andReturnTrue();
 

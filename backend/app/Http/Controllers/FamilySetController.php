@@ -67,12 +67,12 @@ class FamilySetController extends Controller
     ): JsonResponse {
         $familySet = $createFamilySetAction->execute($user->family, $storeFamilySetRequest->toDto());
 
-        return FamilySetResourceData::from($familySet)->toResponseWithStatus(201);
+        return FamilySetResourceData::from($familySet->loadMissing(FamilySetResourceData::EAGER_LOAD))->toResponseWithStatus(201);
     }
 
     public function show(FamilySet $familySet): JsonResponse
     {
-        return FamilySetResourceData::from($familySet)->toResponse();
+        return FamilySetResourceData::from($familySet->loadMissing(FamilySetResourceData::EAGER_LOAD))->toResponse();
     }
 
     public function update(
@@ -82,7 +82,7 @@ class FamilySetController extends Controller
     ): JsonResponse {
         $familySet = $updateFamilySetAction->execute($familySet, $updateFamilySetRequest->toDto());
 
-        return FamilySetResourceData::from($familySet)->toResponse();
+        return FamilySetResourceData::from($familySet->loadMissing(FamilySetResourceData::EAGER_LOAD))->toResponse();
     }
 
     public function destroy(FamilySet $familySet, DeleteFamilySetAction $deleteFamilySetAction): JsonResponse

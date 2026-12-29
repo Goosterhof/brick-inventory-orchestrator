@@ -5,9 +5,9 @@ declare(strict_types = 1);
 namespace App\Actions\Auth;
 
 use App\DataTransferObjects\Input\Auth\LoginUserData;
+use App\Exceptions\InvalidCredentialsException;
 use App\Models\User;
 use Illuminate\Contracts\Hashing\Hasher;
-use Illuminate\Validation\ValidationException;
 
 final readonly class LoginUserAction
 {
@@ -21,7 +21,7 @@ final readonly class LoginUserAction
         $user = $this->user->newQuery()->where('email', $loginUserData->email)->first();
 
         if ($user === null || !$this->hasher->check($loginUserData->password, $user->password)) {
-            throw ValidationException::withMessages(['email' => ['The provided credentials are incorrect.']]);
+            throw InvalidCredentialsException::forLogin();
         }
 
         return $user;

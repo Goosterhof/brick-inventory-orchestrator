@@ -5,6 +5,7 @@ declare(strict_types = 1);
 use App\Exceptions\BrickognizeApiException;
 use App\Exceptions\ImportAlreadyInProgressException;
 use App\Exceptions\InvalidApiResponseException;
+use App\Exceptions\InvalidCredentialsException;
 use App\Exceptions\InvalidStorageParentException;
 use App\Exceptions\MissingRebrickableTokenException;
 use App\Exceptions\NotFamilyHeadException;
@@ -51,6 +52,7 @@ return Application::configure(basePath: \dirname(__DIR__))
             NotFamilyHeadException::class,
             ImportAlreadyInProgressException::class,
             InvalidStorageParentException::class,
+            InvalidCredentialsException::class,
         ]);
 
         $exceptions->report(function(\Throwable $e): void {
@@ -85,6 +87,11 @@ return Application::configure(basePath: \dirname(__DIR__))
         $exceptions->render(fn(InvalidStorageParentException $invalidStorageParentException, Request $request): JsonResponse => response()->json([
             'message' => $invalidStorageParentException->getMessage(),
             'errors' => ['parent_id' => [$invalidStorageParentException->getMessage()]],
+        ], 422));
+
+        $exceptions->render(fn(InvalidCredentialsException $invalidCredentialsException, Request $request): JsonResponse => response()->json([
+            'message' => $invalidCredentialsException->getMessage(),
+            'errors' => ['email' => [$invalidCredentialsException->getMessage()]],
         ], 422));
 
         $exceptions->render(fn(ReportSubmissionException $reportSubmissionException, Request $request): JsonResponse => response()->json(['error' => 'Failed to send feedback'], 502));

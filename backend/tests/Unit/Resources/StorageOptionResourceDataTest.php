@@ -31,7 +31,6 @@ describe('StorageOptionResourceData', function(): void {
         $storageOption->allows('getAttribute')->with('grid_rows')->andReturn(null);
         $storageOption->allows('getAttribute')->with('grid_columns')->andReturn(null);
         $storageOption->allows('getAttribute')->with('children')->andReturn(new Collection([$child1, $child2]));
-        $storageOption->shouldReceive('loadMissing')->andReturnSelf();
         $storageOption->shouldReceive('relationLoaded')->with('children')->andReturnTrue();
 
         // act
@@ -62,7 +61,6 @@ describe('StorageOptionResourceData', function(): void {
         $storageOption->allows('getAttribute')->with('grid_rows')->andReturn(null);
         $storageOption->allows('getAttribute')->with('grid_columns')->andReturn(null);
         $storageOption->allows('getAttribute')->with('children')->andReturn(new Collection([]));
-        $storageOption->shouldReceive('loadMissing')->andReturnSelf();
         $storageOption->shouldReceive('relationLoaded')->with('children')->andReturnTrue();
 
         // act
@@ -96,7 +94,6 @@ describe('StorageOptionResourceData', function(): void {
         $storageOption->allows('getAttribute')->with('grid_rows')->andReturn(null);
         $storageOption->allows('getAttribute')->with('grid_columns')->andReturn(null);
         $storageOption->allows('getAttribute')->with('children')->andReturn(new Collection([$child]));
-        $storageOption->shouldReceive('loadMissing')->andReturnSelf();
         $storageOption->shouldReceive('relationLoaded')->with('children')->andReturnTrue();
 
         // act
@@ -122,7 +119,6 @@ describe('StorageOptionResourceData', function(): void {
         $storageOption->allows('getAttribute')->with('grid_rows')->andReturn(5);
         $storageOption->allows('getAttribute')->with('grid_columns')->andReturn(6);
         $storageOption->allows('getAttribute')->with('children')->andReturn(new Collection([]));
-        $storageOption->shouldReceive('loadMissing')->andReturnSelf();
         $storageOption->shouldReceive('relationLoaded')->with('children')->andReturnTrue();
 
         // act
