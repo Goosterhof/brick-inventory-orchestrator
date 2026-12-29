@@ -9,8 +9,8 @@ name: Gate
 # their checks, and reports an aggregate pass/fail. A path-filter skip
 # (the workflow did not run at all) is treated as a pass — same as how a
 # human reviewer would interpret it. The lanes with no path filter are
-# composer-audit and commits: they run on every PR, and only their success
-# passes.
+# composer-audit, commits and claude-hooks: they run on every PR, and only
+# their success passes.
 
 on:
     pull_request:
@@ -145,8 +145,17 @@ jobs:
             - name: Lint commit messages
               run: npx commitlint --from HEAD^1 --to HEAD^2 --verbose
 
+    claude-hooks:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Parse the hook scripts
+              run: for script in .claude/hooks/*.sh; do bash -n "$script" || exit 1; done
+
     gate:
-        needs: [detect, wait-backend, wait-frontend, wait-e2e, composer-audit, commits]
+        needs: [detect, wait-backend, wait-frontend, wait-e2e, composer-audit, commits, claude-hooks]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -158,6 +167,7 @@ jobs:
                   E2E: ${{ needs.wait-e2e.result }}
                   COMPOSER_AUDIT: ${{ needs.composer-audit.result }}
                   COMMITS: ${{ needs.commits.result }}
+                  CLAUDE_HOOKS: ${{ needs.claude-hooks.result }}
               run: |
                   set -e
                   fail=0
@@ -183,4 +193,5 @@ jobs:
                   }
                   always composer-audit "$COMPOSER_AUDIT"
                   always commits        "$COMMITS"
+                  always claude-hooks   "$CLAUDE_HOOKS"
                   exit $fail
