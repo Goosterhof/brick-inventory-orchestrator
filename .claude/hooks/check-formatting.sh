@@ -3,8 +3,8 @@
 # Non-blocking — injects a warning as context if formatting is off.
 #
 # Scoped to the Gallery Wing — oxfmt is a frontend tool installed under
-# frontend/node_modules. Backend formatting is enforced by Pint in the root
-# .githooks/pre-commit (staged files) and CI, not by this PostToolUse hook.
+# frontend/node_modules. Backend formatting is enforced by Pint in
+# CI, not by this PostToolUse hook.
 
 INPUT=$(cat)
 FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty')
@@ -51,7 +51,7 @@ if [ "$EXIT_CODE" -ne 0 ]; then
 {
     "hookSpecificOutput": {
         "hookEventName": "PostToolUse",
-        "additionalContext": "WARNING: $FILE_PATH has formatting issues. Run oxfmt to fix before committing. The pre-commit hook will catch this, but fixing now saves a round-trip."
+        "additionalContext": "WARNING: $FILE_PATH has formatting issues. Run oxfmt to fix before committing. CI fails on it."
     }
 }
 EOF

@@ -1,4 +1,4 @@
-.PHONY: up down build logs backend-shell frontend-shell db-shell migrate fresh seed test lint lint-e2e format-e2e type-check-e2e hooks-install doctor e2e e2e-ui e2e-headed e2e-up e2e-down e2e-install e2e-report queue
+.PHONY: up down build logs backend-shell frontend-shell db-shell migrate fresh seed test lint lint-e2e format-e2e type-check-e2e doctor e2e e2e-ui e2e-headed e2e-up e2e-down e2e-install e2e-report queue
 
 # Start all services
 up:
@@ -85,15 +85,8 @@ type-check-e2e:
 # Lint all
 lint: lint-backend lint-frontend
 
-# Wire git hooks to the root dispatcher (.githooks/pre-commit + .githooks/pre-push).
-# Pre-commit fixes the staged files (pint / lint-staged); pre-push type-checks each side the
-# push range touches. CLAUDE.md § Git Hooks has the table.
-hooks-install:
-	git config core.hooksPath .githooks
-	@echo "Git hooks routed to .githooks/ (pre-commit + pre-push dispatchers)"
-
 # Initialize after clone
-init: hooks-install
+init:
 	cp -n .env.example .env 2>/dev/null || true
 	cp -n backend/.env.example backend/.env 2>/dev/null || true
 	docker compose build

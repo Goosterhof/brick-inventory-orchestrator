@@ -159,8 +159,6 @@ make test
 # Check Clutch Power (lint all code)
 make lint
 
-# Wire git hooks to the root dispatcher (.githooks/) — folded into `make init`
-make hooks-install
 
 # Open a Modular Building (shell access)
 make backend-shell
@@ -191,7 +189,6 @@ brick-inventory-orchestrator/     # The Baseplate (monorepo root)
 │   └── frontend.Dockerfile    # Local dev only — Vite on :5173
 ├── Dockerfile            # Production image — multi-stage, backend serves frontend
 ├── railway.toml          # Railway deploy config (uses Dockerfile)
-├── .githooks/            # Root pre-commit + pre-push dispatchers (route by staged path)
 ├── .github/              # CI workflows (backend-ci, frontend-ci, e2e) + dependabot
 ├── docker-compose.yml    # Local building table
 ├── docker-compose.e2e.yml # Isolated QC testing table
@@ -238,38 +235,17 @@ The Brick uses the database queue driver. Async work — Rebrickable imports and
 
 If you hit the API endpoint that triggers a job and nothing happens, the most likely cause is "the worker isn't running" — check `make queue` is alive in another terminal.
 
-## Git Hooks (Root Dispatcher)
+## Before a Push
 
-The hooks live in `.githooks/` at the repo root (`core.hooksPath`) and are light — ADR-0028 Amendment 2: pre-commit fixes the staged files, pre-push type-checks each side the push touches, and CI's required `gate` check is the floor for everything else. There is no second layer (no CaptainHook, no `frontend/.husky/`): these three files are the whole hook surface.
+There are no local git hooks: CI's required `gate` check decides. These commands fix what CI only reports:
 
-**Pre-commit — the staged files only:**
-
-| Staged | Runs | Then |
-|---|---|---|
-| `backend/**/*.php` | `pint` (writes, `backend/` cwd) | re-staged |
-| … that also has unstaged edits | `pint --test` | fails when it needs formatting; the unstaged edit is never swept in |
-| any `frontend/**` | component-registry regeneration + oxfmt on the generated file, then `lint-staged --relative --concurrent false --no-stash` | lint-staged re-stages |
-
-lint-staged's own backup would live in `refs/stash`, which every worktree of this repo shares; the hook takes the backup itself (`git stash create` → `refs/worktree/lint-staged-backup`) and a failed run prints the command that restores it.
-
-**Pre-push — each side the push range touches** (read from git's pre-push stdin; a new branch diffs against its merge-base with `origin/main`):
-
-| Range touches | Runs |
+| Changed | Run |
 |---|---|
-| `backend/` | `composer phpstan`, `composer phpstan:types` |
-| `frontend/`, `*.md` excluded | `npm run type-check` (vue-tsc) |
+| `backend/` | `composer lint` (Rector + Pint), `composer phpstan`, `composer phpstan:types` |
+| `frontend/` | `npm run format`, `npm run lint`, `npm run lint:vue`, `npm run type-check` |
+| a shared component, or which files use one | `npm run registry`, then `npm run format` — CI's `registry:check` fails on a stale registry |
 
-A deletion-only or docs-only push runs nothing. **No stdin, or a range that cannot be computed, runs every gate (fail closed).**
-
-**CI only:** `composer audit` (`.github/workflows/composer-audit.yml`, on every PR inside `gate` and daily on a schedule; no hook runs it, ADR-0028 Amendment 3), Rector, whole-tree Pint, Deptrac, the Pest suites (arch, all, both coverage lanes, mutation), Semgrep, the seed run; oxlint, lint:vue, registry:check, knip, format:check, Vitest (coverage, Stryker, integration), the Vite build, size-limit; commitlint over the PR's commits (`gate.yml`, on every PR).
-
-**Commit-msg** runs repo-wide: `.githooks/commit-msg` lints the message with commitlint (frontend workspace binary + `.commitlintrc.json`). Skips with a notice if `frontend/node_modules` is absent (fresh clone); CI remains the backstop.
-
-**Missing tools:** without `backend/vendor/` or `frontend/node_modules/` a hook prints a `[skip] … run composer install / npm ci` line and goes on — CI still gates the change. Under WSL both hooks prepend the newest `~/.nvm/versions/node/*/bin` when `node`/`npm` is absent or resolves under `/mnt/`.
-
-**Known gap:** a reader that leaves early (`git push … | head`) can SIGPIPE a hook mid-run while the caller reads exit 0. No SIGPIPE relay guards against it.
-
-**Wire-up:** `make init` runs `make hooks-install`, which sets `git config core.hooksPath .githooks`. `frontend/package.json`'s `prepare` script is a no-op.
+`gate.yml` runs commitlint over the PR's commits and `composer audit` on every PR. The rest runs in `backend-ci.yml` and `frontend-ci.yml`.
 
 ## Set Assembly Check (E2E Testing)
 

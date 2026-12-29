@@ -91,32 +91,6 @@ fi
 
 echo ""
 
-# ── Git hooks ───────────────────────────────
-
-echo "Clutch Power (Git Hooks)"
-echo "-------------------------"
-
-hooks_path=$(git config --get core.hooksPath 2>/dev/null || echo "")
-if [ "$hooks_path" = ".githooks" ]; then
-  green "Hooks routed to .githooks/ (root dispatcher active)"
-elif [ -z "$hooks_path" ]; then
-  yellow "core.hooksPath not set (run: make hooks-install)"
-else
-  yellow "core.hooksPath = $hooks_path (expected .githooks)"
-fi
-
-for hook in pre-commit pre-push; do
-  if [ -x ".githooks/$hook" ]; then
-    green ".githooks/$hook present and executable"
-  elif [ -f ".githooks/$hook" ]; then
-    yellow ".githooks/$hook exists but is not executable (run: chmod +x .githooks/$hook)"
-  else
-    red ".githooks/$hook missing"
-  fi
-done
-
-echo ""
-
 # ── Environment ─────────────────────────────
 
 echo "Parts List (Environment)"
