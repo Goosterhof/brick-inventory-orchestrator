@@ -12,13 +12,11 @@ const adapted = storageOptionStoreModule.generateNew();
 const {getAll, retrieveAll} = storageOptionStoreModule;
 const parentId = useId();
 const parentOptions = computed(() => getAll.value.map((option) => ({id: option.id, label: option.name})));
-const selectedParent = computed(() => getAll.value.find((option) => option.id === adapted.mutable.value.parentId));
-const hasParentGrid = computed(
-    () =>
-        selectedParent.value !== undefined &&
-        selectedParent.value.gridRows !== null &&
-        selectedParent.value.gridColumns !== null,
-);
+const parentGrid = computed(() => {
+    const parent = getAll.value.find((option) => option.id === adapted.mutable.value.parentId);
+    if (!parent || parent.gridRows === null || parent.gridColumns === null) return null;
+    return {rows: parent.gridRows, columns: parent.gridColumns};
+});
 watch(
     () => adapted.mutable.value.parentId,
     () => {
@@ -137,7 +135,7 @@ onMounted(() => retrieveAll());
                 </template>
             </FormField>
 
-            <div v-if="hasParentGrid" flex gap="4">
+            <div v-if="parentGrid" flex gap="4">
                 <div flex="1 ~ col" gap="2">
                     <FormField :id="rowId" :label="t('storage.row').value" :error="errors.row">
                         <template #default="{controlId, required, invalid, describedby}">
@@ -145,7 +143,7 @@ onMounted(() => retrieveAll());
                                 :id="controlId"
                                 v-model="adapted.mutable.value.row"
                                 :min="1"
-                                :max="selectedParent?.gridRows ?? undefined"
+                                :max="parentGrid.rows"
                                 :required="required"
                                 :invalid="invalid"
                                 :describedby="describedby"
@@ -160,7 +158,7 @@ onMounted(() => retrieveAll());
                                 :id="controlId"
                                 v-model="adapted.mutable.value.column"
                                 :min="1"
-                                :max="selectedParent?.gridColumns ?? undefined"
+                                :max="parentGrid.columns"
                                 :required="required"
                                 :invalid="invalid"
                                 :describedby="describedby"

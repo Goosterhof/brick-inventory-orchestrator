@@ -15,7 +15,9 @@ import {camelKey} from '@shared/helpers/string';
 import {computed, onMounted, ref, useId, watch} from 'vue';
 
 const {t} = familyTranslationService;
+const id = familyRouterService.currentRouteId.value;
 const adapted = ref<Adapted<StorageOption> | null>(null);
+type LoadedStorage = NonNullable<typeof adapted.value>;
 const loading = ref(true);
 const showDeleteConfirm = ref(false);
 
@@ -28,34 +30,31 @@ const rowId = useId();
 const columnId = useId();
 const parentId = useId();
 const parentOptions = computed(() => {
-    if (!adapted.value) return [];
-    const excluded = new Set<number>([adapted.value.id]);
-    let frontier = [adapted.value.id];
+    const excluded = new Set<number>([id]);
+    let frontier = [id];
     while (frontier.length > 0) {
         const next = storageOptionStoreModule.getAll.value
             .filter((option) => option.parentId !== null && frontier.includes(option.parentId))
             .map((option) => option.id)
-            .filter((id) => !excluded.has(id));
-        for (const id of next) excluded.add(id);
+            .filter((childId) => !excluded.has(childId));
+        for (const childId of next) excluded.add(childId);
         frontier = next;
     }
     return storageOptionStoreModule.getAll.value
         .filter((option) => !excluded.has(option.id))
         .map((option) => ({id: option.id, label: option.name}));
 });
-const selectedParent = computed(() =>
-    storageOptionStoreModule.getAll.value.find((option) => option.id === adapted.value?.mutable.parentId),
-);
-const hasParentGrid = computed(
-    () =>
-        selectedParent.value !== undefined &&
-        selectedParent.value.gridRows !== null &&
-        selectedParent.value.gridColumns !== null,
-);
+const parentGrid = computed(() => {
+    const parent = storageOptionStoreModule.getAll.value.find(
+        (option) => option.id === adapted.value?.mutable.parentId,
+    );
+    if (!parent || parent.gridRows === null || parent.gridColumns === null) return null;
+    return {rows: parent.gridRows, columns: parent.gridColumns};
+});
 watch(
     () => [adapted.value, adapted.value?.mutable.parentId],
     () => {
-        if (adapted.value && !hasParentGrid.value) {
+        if (adapted.value && !parentGrid.value) {
             adapted.value.mutable.row = null;
             adapted.value.mutable.column = null;
         }
@@ -63,7 +62,6 @@ watch(
 );
 
 onMounted(async () => {
-    const id = familyRouterService.currentRouteId.value;
     // Direct navigation (refresh, deep link, e2e test) lands here without the overview having
     // hydrated the store. retrieveAll guarantees the item is loaded; only run it on the fallback
     // path so the normal overview-then-edit flow keeps its single round-trip.
@@ -77,24 +75,20 @@ onMounted(async () => {
     loading.value = false;
 });
 
-const onSubmit = () =>
+const onSubmit = (storageOption: LoadedStorage) =>
     handleSubmit(async () => {
-        if (!adapted.value) return;
-
-        await adapted.value.patch({
-            name: adapted.value.mutable.name,
-            description: adapted.value.mutable.description,
-            parentId: adapted.value.mutable.parentId,
-            row: adapted.value.mutable.row,
-            column: adapted.value.mutable.column,
+        await storageOption.patch({
+            name: storageOption.mutable.name,
+            description: storageOption.mutable.description,
+            parentId: storageOption.mutable.parentId,
+            row: storageOption.mutable.row,
+            column: storageOption.mutable.column,
         });
-        await familyRouterService.goToRoute('storage-detail', adapted.value.id);
+        await familyRouterService.goToRoute('storage-detail', storageOption.id);
     });
 
-const handleDelete = async () => {
-    if (!adapted.value) return;
-
-    await adapted.value.delete();
+const handleDelete = async (storageOption: LoadedStorage) => {
+    await storageOption.delete();
     await familyRouterService.goToRoute('storage');
 };
 </script>
@@ -107,7 +101,7 @@ const handleDelete = async () => {
             <h1 text="2xl" font="bold" uppercase tracking="wide" m="b-2">{{ t('storage.editStorage').value }}</h1>
             <p text="[var(--brick-muted-text)]" m="b-6">{{ adapted.name }}</p>
 
-            <form flex="~ col" gap="4" @submit.prevent="onSubmit">
+            <form flex="~ col" gap="4" @submit.prevent="onSubmit(adapted)">
                 <FormField :id="nameId" :label="t('storage.name').value" required :error="errors.name">
                     <template #default="{controlId, required, invalid, describedby}">
                         <TextInput
@@ -159,7 +153,7 @@ const handleDelete = async () => {
                     }}
                 </p>
 
-                <div v-if="hasParentGrid" flex gap="4">
+                <div v-if="parentGrid" flex gap="4">
                     <div flex="1 ~ col" gap="2">
                         <FormField :id="rowId" :label="t('storage.row').value" :error="errors.row">
                             <template #default="{controlId, required, invalid, describedby}">
@@ -167,7 +161,7 @@ const handleDelete = async () => {
                                     :id="controlId"
                                     v-model="adapted.mutable.row"
                                     :min="1"
-                                    :max="selectedParent?.gridRows ?? undefined"
+                                    :max="parentGrid.rows"
                                     :required="required"
                                     :invalid="invalid"
                                     :describedby="describedby"
@@ -182,7 +176,7 @@ const handleDelete = async () => {
                                     :id="controlId"
                                     v-model="adapted.mutable.column"
                                     :min="1"
-                                    :max="selectedParent?.gridColumns ?? undefined"
+                                    :max="parentGrid.columns"
                                     :required="required"
                                     :invalid="invalid"
                                     :describedby="describedby"
@@ -205,7 +199,7 @@ const handleDelete = async () => {
                 :title="t('storage.delete').value"
                 :message="t('storage.confirmDelete').value"
                 :sound-service="familySoundService"
-                @confirm="handleDelete"
+                @confirm="handleDelete(adapted)"
                 @cancel="showDeleteConfirm = false"
             >
                 <template #confirm>{{ t('storage.delete').value }}</template>

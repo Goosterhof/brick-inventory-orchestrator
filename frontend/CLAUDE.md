@@ -28,7 +28,6 @@ Domain layouts live at [`/.claude/docs/domain-map.md`](../.claude/docs/domain-ma
 | Testing      | Vitest + @vue/test-utils (happy-dom)                                  |
 | Linting      | oxlint (type-aware)                                                   |
 | Formatting   | oxfmt                                                                 |
-| Git Hooks    | Root `.githooks/` + lint-staged + commitlint                          |
 | Dead Code    | knip                                                                  |
 | Bundle Size  | size-limit                                                            |
 | Node         | 24+ required                                                          |
@@ -159,13 +158,11 @@ HTTP middleware can be registered/unregistered at runtime.
 | `npm run knip`          | Detect unused code/exports (no dead bricks)                                             |
 | `npm run size`          | Check bundle size limits                                                                |
 
-### Hooks and CI
+### CI
 
-Hooks are light (ADR-0028 Amendment 2); root `CLAUDE.md` § Git Hooks has the table.
+`.github/workflows/frontend-ci.yml`: oxlint, lint:vue, registry:check, knip, format:check, type-check, test:coverage, Stryker, test:integration, build, size. `gate.yml` runs commitlint on every PR. Root `CLAUDE.md` § Before a Push names what to run first.
 
-- **Pre-commit:** regenerates the component registry, then lint-staged over the staged files (config in `package.json`).
-- **Pre-push**, when the range touches `frontend/**` outside `*.md`: `npm run type-check` (vue-tsc).
-- **CI only** (`.github/workflows/frontend-ci.yml`): whole-tree oxlint, lint:vue, knip, format:check, test:coverage, Stryker, test:integration, build, size, commitlint. Run `npm run test:integration:run` yourself when you change a module the integration layer mocks wholesale: that class passed every local gate and failed only in CI once (PR #253).
+Run `npm run test:integration:run` yourself when you change a module the integration layer mocks wholesale: that class passed every local gate and failed only in CI once (PR #253).
 
 ### Coverage Policy
 
@@ -175,16 +172,15 @@ The gate does not yet measure the whole frontend. `coverage.exclude` in `vitest.
 
 - `src/shared/`;
 - the families app's `services/` and `stores/`, and its modals;
-- every families domain (route modules, pages and what they are built from), except the eleven files BIO-0097 names, and the admin `home` domain;
+- every families domain (route modules, pages and what they are built from), and the admin `home` domain;
 - the showcase components.
 
 What stays outside, and why:
 
-- **Eleven files, until BIO-0097** — of `parts` `PartsPage` and `PartsUnsortedPage`, of `sets` `CompletionGauge`, `AddSetPage`, `EditSetPage`, `ScanSetPage` and `SetDetailPage`, and of `storage` all four pages, each hold a guard or fallback that no test can reach (ADR-0007: remove it, don't ignore it). Their reachable lines have unit tests; BIO-0097 removes the rest and these entries.
 - **Showcase prototypes, by ruling** — `src/apps/showcase/pages/**` are design prototypes driving canvas, WebGL and animation APIs that happy-dom does not implement. They are outside the gate deliberately (investor ruling 2026-10-16, BIO-0043), not waiting for a slice.
 - **Bootstrap and typing** — every app's `main.ts`, `App.vue`, `router/` and `types/`.
 
-Excluded app code is exercised by the page integration suite (`npm run test:integration:run`, ADR-0024), which CI runs but which carries **no coverage threshold**, and by nothing that measures branches. Stryker's `mutate` list is narrower still (`src/shared/` helpers, composables, middleware and auth). So a dead branch in an excluded file can ship under a green "100%": BIO-0016 did exactly that (duplicate-set detection dead in `AddSetPage`/`ScanSetPage`, fixed in PR #286). When you change excluded code, its tests are yours to write; the gate will not ask for them.
+Excluded app code is exercised by the page integration suite (`npm run test:integration:run`, ADR-0024), which CI runs but which carries **no coverage threshold**, and by nothing that measures branches. Stryker's `mutate` list is narrower still (`src/shared/` helpers, composables, middleware and auth). So a dead branch in an excluded file can ship under a green "100%": BIO-0016 did exactly that (duplicate-set detection dead on two set pages that were excluded then, fixed in PR #286). When you change excluded code, its tests are yours to write; the gate will not ask for them.
 
 ## Style Guide — Neo-Brutalist LEGO Aesthetic
 

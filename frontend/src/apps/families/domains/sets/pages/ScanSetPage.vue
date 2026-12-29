@@ -20,14 +20,9 @@ const addError = ref('');
 const duplicateDismissed = ref(false);
 const setsAddedCount = ref(0);
 
-const duplicateMatch = computed(() => {
-    if (!foundSet.value) return null;
-    return (
-        familySetStoreModule.getAll.value.find((s) => (s.set?.setNum ?? s.setNum) === foundSet.value?.setNum) ?? null
-    );
-});
-
-const showDuplicateWarning = computed(() => duplicateMatch.value !== null && !duplicateDismissed.value);
+const duplicateMatch = computed(
+    () => familySetStoreModule.getAll.value.find((s) => (s.set?.setNum ?? s.setNum) === foundSet.value?.setNum) ?? null,
+);
 
 const dismissDuplicate = () => {
     duplicateDismissed.value = true;
@@ -52,24 +47,15 @@ const onDetect = async (barcode: string) => {
     }
 };
 
-const addToCollection = async () => {
-    if (!foundSet.value) return;
-
+const addToCollection = async ({name, setNum}: SetSummary) => {
     isAdding.value = true;
     addError.value = '';
 
-    const setName = foundSet.value.name;
-    const setNum = foundSet.value.setNum;
-
     try {
-        await familyHttpService.postRequest<{id: number}>('/family-sets', {
-            setNum: foundSet.value.setNum,
-            quantity: 1,
-            status: 'sealed',
-        });
+        await familyHttpService.postRequest<{id: number}>('/family-sets', {setNum, quantity: 1, status: 'sealed'});
         setsAddedCount.value++;
         familyToastService.show({
-            message: t('sets.scanAddedToast').value.replace('{name}', setName).replace('{setNum}', setNum),
+            message: t('sets.scanAddedToast').value.replace('{name}', name).replace('{setNum}', setNum),
             variant: 'success',
         });
         scanAgain();
@@ -147,7 +133,7 @@ const goBack = async () => {
                     </div>
 
                     <div
-                        v-if="showDuplicateWarning"
+                        v-if="duplicateMatch && !duplicateDismissed"
                         p="4"
                         bg="[var(--brick-surface-highlight)]"
                         class="brick-border"
@@ -159,8 +145,8 @@ const goBack = async () => {
                         <p font="bold" text="sm [var(--brick-highlight-text)]">
                             {{
                                 t('sets.duplicateWarning')
-                                    .value.replace('{quantity}', String(duplicateMatch?.quantity ?? 0))
-                                    .replace('{status}', duplicateMatch?.status ?? '')
+                                    .value.replace('{quantity}', String(duplicateMatch.quantity))
+                                    .replace('{status}', duplicateMatch.status)
                             }}
                         </p>
                         <button
@@ -178,7 +164,7 @@ const goBack = async () => {
 
                     <p v-if="addError" text="[var(--brick-danger-text)]" font="bold">{{ addError }}</p>
 
-                    <PrimaryButton :disabled="isAdding" @click="addToCollection">{{
+                    <PrimaryButton :disabled="isAdding" @click="addToCollection(foundSet)">{{
                         t('sets.addToCollection').value
                     }}</PrimaryButton>
                 </div>

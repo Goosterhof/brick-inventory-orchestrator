@@ -12,10 +12,12 @@ import DangerButton from '@shared/components/DangerButton.vue';
 import LoadingState from '@shared/components/LoadingState.vue';
 import PrimaryButton from '@shared/components/PrimaryButton.vue';
 import {camelKey} from '@shared/helpers/string';
+import {ensureRefValueExists} from '@shared/helpers/type-check';
 import {computed, onMounted, ref, useId} from 'vue';
 
 const {t} = familyTranslationService;
 const adapted = ref<Adapted<FamilySet> | null>(null);
+type LoadedSet = NonNullable<typeof adapted.value>;
 const loading = ref(true);
 const showDeleteConfirm = ref(false);
 
@@ -61,27 +63,23 @@ onMounted(async () => {
         await familySetStoreModule.retrieveAll();
         adapted.value = await familySetStoreModule.getOrFailById(id);
     }
-    if (adapted.value) quantity.value = adapted.value.mutable.quantity;
+    quantity.value = ensureRefValueExists<LoadedSet>(adapted).mutable.quantity;
     loading.value = false;
 });
 
-const onSubmit = () =>
+const onSubmit = (familySet: LoadedSet) =>
     handleSubmit(async () => {
-        if (!adapted.value) return;
-
-        await adapted.value.patch({
+        await familySet.patch({
             quantity: quantity.value ?? 1,
-            status: adapted.value.mutable.status,
-            purchaseDate: adapted.value.mutable.purchaseDate,
-            notes: adapted.value.mutable.notes,
+            status: familySet.mutable.status,
+            purchaseDate: familySet.mutable.purchaseDate,
+            notes: familySet.mutable.notes,
         });
-        await familyRouterService.goToRoute('sets-detail', adapted.value.id);
+        await familyRouterService.goToRoute('sets-detail', familySet.id);
     });
 
-const handleDelete = async () => {
-    if (!adapted.value) return;
-
-    await adapted.value.delete();
+const handleDelete = async (familySet: LoadedSet) => {
+    await familySet.delete();
     await familyRouterService.goToRoute('sets');
 };
 </script>
@@ -96,7 +94,7 @@ const handleDelete = async () => {
                 {{ adapted.set?.name }} ({{ adapted.set?.setNum ?? adapted.setNum }})
             </p>
 
-            <form flex="~ col" gap="4" @submit.prevent="onSubmit">
+            <form flex="~ col" gap="4" @submit.prevent="onSubmit(adapted)">
                 <FormField :id="quantityId" :label="t('sets.quantity').value" required :error="errors.quantity">
                     <template #default="{controlId, required, invalid, describedby}">
                         <NumberInput
@@ -164,7 +162,7 @@ const handleDelete = async () => {
                 :title="t('sets.delete').value"
                 :message="t('sets.confirmDelete').value"
                 :sound-service="familySoundService"
-                @confirm="handleDelete"
+                @confirm="handleDelete(adapted)"
                 @cancel="showDeleteConfirm = false"
             >
                 <template #confirm>{{ t('sets.delete').value }}</template>

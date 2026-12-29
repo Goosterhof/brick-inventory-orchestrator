@@ -20,8 +20,6 @@ const isSearching = computed(() => searchQuery.value.trim().length > 0);
 
 const filteredOptions = computed(() => {
     const query = searchQuery.value.toLowerCase().trim();
-    if (!query) return getAll.value;
-
     return getAll.value.filter(
         (o) =>
             o.name.toLowerCase().includes(query) ||
