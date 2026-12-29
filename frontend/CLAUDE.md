@@ -183,7 +183,7 @@ What stays outside, and why:
 - **Showcase prototypes, by ruling** — `src/apps/showcase/pages/**` are design prototypes driving canvas, WebGL and animation APIs that happy-dom does not implement. They are outside the gate deliberately (investor ruling 2026-10-16, BIO-0043), not waiting for a slice.
 - **Bootstrap and typing** — every app's `main.ts`, `App.vue`, `router/` and `types/`.
 
-Excluded app code is exercised by the page integration suite (`npm run test:integration:run`, ADR-0024), which CI runs but which carries **no coverage threshold**, and by nothing that measures branches. Stryker's `mutate` list is narrower still (`src/shared/` helpers, composables, middleware and auth). So a dead branch in an excluded file can ship under a green "100%": BIO-0016 did exactly that (duplicate-set detection dead in `AddSetPage`/`ScanSetPage`, fixed in PR #286). When you change excluded code, its tests are yours to write; the gate will not ask for them.
+Excluded app code is exercised by the page integration suite (`npm run test:integration:run`, ADR-0024), which CI runs but which carries **no coverage threshold**, and by nothing that measures branches. Stryker's `mutate` list is narrower still (`src/shared/` helpers, composables, middleware and auth). So a dead branch in an excluded file can ship under a green "100%": BIO-0016 did exactly that (duplicate-set detection dead on two set pages that were excluded then, fixed in PR #286). When you change excluded code, its tests are yours to write; the gate will not ask for them.
 
 ## Style Guide — Neo-Brutalist LEGO Aesthetic
 
