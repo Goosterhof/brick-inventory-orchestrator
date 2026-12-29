@@ -34,7 +34,6 @@
         "lint": "oxlint --type-aware",
         "lint:vue": "node scripts/lint-vue-conventions.mjs",
         "posttest:mutation": "node scripts/check-mutation-per-file-floor.mjs",
-        "prepare": "echo 'frontend hooks are dispatched from .githooks/ at the orchestrator root'",
         "pretest:coverage": "node -e \"require('fs').rmSync('coverage', {recursive: true, force: true})\"",
         "preview": "cross-env APP_NAME=families vite preview",
         "registry": "node scripts/generate-component-registry.mjs",
@@ -92,7 +91,6 @@
         "happy-dom": "^21.0.4",
         "jiti": "^2.6.1",
         "knip": "^6.57.0",
-        "lint-staged": "^17.6.0",
         "npm-run-all2": "^9.1.0",
         "oxfmt": "0.83.0",
         "oxlint": "^1.99.0",
@@ -124,18 +122,6 @@
         "vue-tsc": {
             "typescript": "$typescript"
         }
-    },
-    "lint-staged": {
-        "*.{ts,vue}": [
-            "oxfmt --write",
-            "oxlint --type-aware"
-        ],
-        "*.vue": [
-            "node scripts/lint-vue-conventions.mjs"
-        ],
-        "*.{html,css,md,json}": [
-            "oxfmt --write --no-error-on-unmatched-pattern"
-        ]
     },
     "engines": {
         "node": "^24.15.0 || >=26.0.0"

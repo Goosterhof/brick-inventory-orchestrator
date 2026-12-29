@@ -137,6 +137,9 @@ jobs:
           path: backend/storage/phpstan
           key: phpstan-${{ hashFiles('backend/phpstan.neon', 'backend/composer.lock') }}-${{ github.sha }}
 
+      - name: Run PHPStan type coverage
+        run: composer phpstan:types
+
       - name: Run Deptrac
         run: composer deptrac
 

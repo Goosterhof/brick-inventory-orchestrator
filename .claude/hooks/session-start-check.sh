@@ -11,8 +11,8 @@
 # report-only behavior — never mutate a developer's machine.
 #
 # Scoped to the Gallery Wing — Node/npm is the frontend toolchain.
-# Foundry environment (PHP 8.5 + pcov + composer) is verified by the
-# pre-commit gauntlet; not surfaced here because the cost of a bad PHP
+# Foundry environment (PHP 8.5 + pcov + composer) is not
+# checked here, because the cost of a bad PHP
 # environment surfaces immediately on the first composer call.
 
 CWD="${CWD:-$(pwd)}"
@@ -113,7 +113,7 @@ if [ -n "$ISSUES" ]; then
 {
     "hookSpecificOutput": {
         "hookEventName": "SessionStart",
-        "additionalContext": "ENVIRONMENT ISSUES DETECTED:$(echo -e "$ISSUES")\n\nResolve these before starting work. The pre-push gauntlet will fail if the environment is broken."
+        "additionalContext": "ENVIRONMENT ISSUES DETECTED:$(echo -e "$ISSUES")\n\nResolve these before starting work. Local checks will fail if the environment is broken."
     }
 }
 EOF

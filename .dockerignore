@@ -9,7 +9,6 @@
 .gitmodules
 
 # Tooling + local env
-.githooks
 .github
 .claude
 .husky
