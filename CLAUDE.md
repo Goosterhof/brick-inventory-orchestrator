@@ -283,7 +283,7 @@ make e2e-down   # Clear the table
 The whole set ships as one box: a single Railway service running the root `Dockerfile`.
 
 - Railway service Root Directory: `/` (the orchestrator root, where `Dockerfile` and `railway.toml` live).
-- The image multi-stages: node:24-alpine builds the families app (to `backend/public/`) and the admin app (to `backend/public/admin/`, with Vite `--base=/admin/`), composer:2 resolves backend deps, php:8.5-cli + FrankenPHP assembles the runtime.
+- The image multi-stages: node:24-alpine builds the families app (to `backend/public/`) and the admin app (to `backend/public/admin/`, with Vite `--base=/admin/`), composer:2 resolves backend deps, `dunglas/frankenphp` (FrankenPHP with PHP 8.5) assembles the runtime.
 - FrankenPHP serves both surfaces from the same origin — no nginx, no separate Cloudflare Pages deploy.
 - Build-time arg: `VITE_API_BASE_URL` (defaults to `/api`). Override if the API moves to a different host.
 - Runtime: `php artisan config:cache && view:cache && migrate --force && octane:start` (see `railway.toml`). `route:cache` is skipped because the SPA fallback uses a closure.
